@@ -23,7 +23,7 @@ class BackupPanelTest {
             UiTasks tasks=new UiTasks(root,message::set);
             AtomicReference<String> selected=new AtomicReference<>();
             AtomicBoolean signedOut=new AtomicBoolean();
-            BackupPanel panel=edt(()->new BackupPanel(app.controller(),tasks,()->signedOut.set(true),export->selected.get()));
+            BackupPanel panel=edt(()->new BackupPanel(app.controller().backup(),tasks,()->signedOut.set(true),export->selected.get()));
             edt(()->{ root.add(panel); root.setSize(934,660); layout(root); return null; });
             click(root,"backup.export"); assertTrue(message.get().contains("cancelled"));
             Path backup=directory.resolve("learning.json"); selected.set(backup.toString());
@@ -44,10 +44,55 @@ class BackupPanelTest {
             });
             click(root,"backup.restore"); idle(tasks); assertTrue(signedOut.get());
             assertTrue(message.get().contains("Recovery copy"));
+            assertThrows(com.wordtrail.adapter.UiException.class, () -> app.controller().study().show());
             app.controller().login("allen","password123".toCharArray());
             assertEquals(77,app.controller().study().show().goal);
         }
     }
+    @Test void cancellingASelectionAndChangingAValidatedFileBothRequireANewConfirmation() throws Exception {
+        Path archive = directory.resolve("learning.json");
+        try (Application app = new Application(directory.resolve("profile"))) {
+            app.controller().setup("allen", "password123".toCharArray());
+            app.controller().study().goal(44);
+            app.controller().backup().exportTo(archive.toString());
+            app.controller().study().goal(88);
+            AtomicReference<String> selected = new AtomicReference<>(archive.toString());
+            AtomicReference<String> message = new AtomicReference<>();
+            AtomicBoolean wentToLogin = new AtomicBoolean();
+            JPanel root = edt(() -> new JPanel(new BorderLayout()));
+            UiTasks tasks = new UiTasks(root, message::set);
+            edt(() -> root.add(new BackupPanel(app.controller().backup(), tasks,
+                    () -> wentToLogin.set(true), export -> selected.get())));
+            click(root, "backup.inspect");
+            idle(tasks);
+            edt(() -> { ((JCheckBox) find(root, "backup.confirm")).doClick(); return null; });
+            selected.set(null);
+            click(root, "backup.inspect");
+            assertTrue(message.get().contains("cancelled"));
+            assertFalse(edt(() -> find(root, "backup.confirm").isEnabled()));
+            assertFalse(edt(() -> find(root, "backup.restore").isEnabled()));
+
+            selected.set(archive.toString());
+            click(root, "backup.inspect");
+            idle(tasks);
+            edt(() -> { ((JCheckBox) find(root, "backup.confirm")).doClick(); return null; });
+            Files.writeString(archive, " ", StandardOpenOption.APPEND);
+            click(root, "backup.restore");
+            idle(tasks);
+            assertTrue(message.get().contains("changed after validation"));
+            assertFalse(wentToLogin.get());
+            assertFalse(edt(() -> find(root, "backup.confirm").isEnabled()));
+            assertFalse(edt(() -> find(root, "backup.restore").isEnabled()));
+            assertEquals(88, app.controller().study().show().goal);
+            assertFalse(Files.exists(directory.resolve("profile/backups")));
+
+            click(root, "backup.inspect");
+            idle(tasks);
+            assertTrue(edt(() -> find(root, "backup.confirm").isEnabled()));
+            assertFalse(edt(() -> find(root, "backup.restore").isEnabled()));
+        }
+    }
+
     private static void click(Container root,String name) throws Exception {
         edt(()->{ ((JButton)find(root,name)).doClick(); return null; });
     }

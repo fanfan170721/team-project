@@ -80,7 +80,10 @@ versioned guided-study section is validated, and corrupt original files are
 preserved. Private definition edits affect newly created questions; active rounds
 and replays retain their original snapshots. No native playback is triggered.
 
-## Validation — November 28, 2026
+## Guided-study snapshot — November 28, 2026
+
+These counts cover the guided-study increment. Find the complete PR's measurements
+under [Validation in the README](../README.md#validation).
 
 - Maven `verify`: **167 tests**, no failures, errors or skips.
 - Entity and Use Case line coverage: **882/882 (100%)**, with the existing gate retained.

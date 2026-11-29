@@ -1,67 +1,107 @@
 package com.wordtrail.usecase;
-import com.wordtrail.entity.PronunciationClip;
+
 import com.wordtrail.entity.Role;
 import com.wordtrail.entity.User;
-import com.wordtrail.usecase.port.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
+import com.wordtrail.usecase.port.BackupRepository;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class LearningResourcesTest {
-    @Test void recordedAudioValidatesCancelsAndReportsFailureWithoutSyntheticFallback() {
-        byte[] audio = {1, 2, 3};
-        PronunciationClip clip = new PronunciationClip(audio, "en-GB", "Reader / source", "CC BY 3.0");
-        audio[0] = 9;
-        assertEquals(1, clip.audio()[0]);
-        byte[] received = clip.audio(); received[0] = 8; assertEquals(1, clip.audio()[0]);
-        AtomicBoolean played = new AtomicBoolean();
-        AtomicBoolean stopped = new AtomicBoolean();
-        PronunciationPlayer player = new PronunciationPlayer() {
-            public void play(byte[] bytes, java.util.function.BooleanSupplier cancelled) {
-                assertArrayEquals(new byte[]{1, 2, 3}, bytes); played.set(true);
-            }
-            public void stop() { stopped.set(true); }
-        };
-        PronunciationInteractor input = new PronunciationInteractor((word, accent) -> clip, player);
-        List<String> status = new ArrayList<>();
-        for (String bad : new String[]{null, "", "a".repeat(101)}) {
-            input.speak(bad, "en-US", () -> false, status::add);
-            assertTrue(status.get(status.size()-1).contains("Select a word"));
-        }
-        input.speak("world", "en-US", () -> true, status::add);
-        assertFalse(played.get());
-        input.speak("world", "en-US", () -> false, status::add);
-        assertTrue(played.get()); assertTrue(status.get(status.size()-1).contains("en-GB"));
-        input.stop(); assertTrue(stopped.get()); player.close();
-        PronunciationInteractor unavailable = new PronunciationInteractor((word, accent) -> {
-            throw new java.io.IOException("offline");
-        }, player);
-        unavailable.speak("world", "en-US", () -> false, status::add);
-        assertTrue(status.get(status.size()-1).contains("unavailable"));
-        new PronunciationInteractor((word, accent) -> { throw new InterruptedException(); }, player)
-                .speak("world", "en-US", () -> false, status::add);
-        assertTrue(Thread.interrupted());
+    private final SessionContext session = new SessionContext();
+    private final Repository repository = new Repository();
+    private final BackupInteractor input = new BackupInteractor(repository, session);
+    private final Result result = new Result();
+
+    @Test void exportAndInspectionRequireASessionAndFile() {
+        assertThrows(AppException.class, () -> input.exportTo("backup.json", result));
+        assertThrows(AppException.class, () -> input.inspect("backup.json", result));
+        signIn("allen");
+        assertThrows(AppException.class, () -> input.exportTo(null, result));
+        assertThrows(AppException.class, () -> input.inspect(" ", result));
+        input.exportTo("backup.json", result);
+        assertEquals("allen", repository.exportedBy);
+        assertEquals("backup.json", result.destination);
+        input.inspect("backup.json", result);
+        assertEquals("allen", result.preview.targetAccount);
+        assertEquals("source-owner", result.preview.archiveOwner);
+        assertEquals("allen", session.requireUser().getUsername());
     }
 
-    @Test void backupAlwaysUsesSessionIdentityAndRequiresExplicitConfirmation() {
-        SessionContext session = new SessionContext();
-        List<String> calls = new ArrayList<>();
-        BackupRepository repository = new BackupRepository() {
-            public void exportLearning(String user, String file) { calls.add("export:" + user + ":" + file); }
-            public String inspectLearning(String user, String file) { calls.add("inspect:" + user); return "digest"; }
-            public String restoreLearning(String user, String file, String digest) { calls.add("restore:" + user); return "recovery"; }
-        };
-        BackupInteractor input = new BackupInteractor(repository, session);
-        assertThrows(AppException.class, () -> input.exportTo("file"));
-        session.signIn(new User("allen", "hash", Role.LEARNER));
-        assertThrows(AppException.class, () -> input.exportTo(null));
-        assertThrows(AppException.class, () -> input.inspect(" "));
-        assertThrows(AppException.class, () -> input.restore("file", "digest", false));
-        assertTrue(calls.isEmpty());
-        input.exportTo("file"); assertEquals("digest", input.inspect("file"));
-        assertEquals("recovery", input.restore("file", "digest", true));
-        assertEquals(List.of("export:allen:file", "inspect:allen", "restore:allen"), calls);
+    @Test void restoreRequiresAConfirmedPreviewForTheSignedInAccount() {
+        signIn("allen");
+        assertThrows(AppException.class, () -> input.restore(null, true, result));
+        input.inspect("first.json", result);
+        assertThrows(AppException.class, () -> input.restore(result.preview, false, result));
+        session.signOut();
+        assertThrows(AppException.class, () -> input.restore(result.preview, true, result));
+        signIn("peer");
+        assertThrows(AppException.class, () -> input.restore(result.preview, true, result));
+        assertEquals("peer", session.requireUser().getUsername());
+        assertNull(repository.restoredBy);
+        assertNull(result.recovery);
+    }
+
+    @Test void failedRestoreKeepsSessionAndSuccessfulRestoreSignsOutBeforeReportingRecovery() {
+        signIn("allen");
+        input.inspect("selected.json", result);
+        repository.failRestore = true;
+        assertThrows(AppException.class, () -> input.restore(result.preview, true, result));
+        assertEquals("allen", session.requireUser().getUsername());
+        assertNull(result.recovery);
+        repository.failRestore = false;
+        long before = session.getVersion();
+        input.restore(result.preview, true, result);
+        assertEquals("allen", repository.restoredBy);
+        assertEquals("selected.json", repository.source);
+        assertEquals("validated-digest", repository.digest);
+        assertEquals("recovery.json", result.recovery);
+        assertEquals(before + 1, session.getVersion());
+    }
+
+    private void signIn(String name) {
+        session.signIn(new User(name, "hash", Role.LEARNER));
+    }
+
+    private final class Result implements BackupOutputBoundary {
+        private String destination;
+        private BackupInspection preview;
+        private String recovery;
+
+        @Override public void exported(String path) {
+            destination = path;
+        }
+        @Override public void inspected(BackupInspection value) {
+            preview = value;
+        }
+        @Override public void restored(String path) {
+            assertThrows(AppException.class, session::requireUser);
+            recovery = path;
+        }
+    }
+
+    private static final class Repository implements BackupRepository {
+        private String exportedBy;
+        private String restoredBy;
+        private String source;
+        private String digest;
+        private boolean failRestore;
+
+        @Override public void exportLearning(String user, String path) {
+            exportedBy = user;
+        }
+        @Override public BackupInspection inspectLearning(String user, String path) {
+            return new BackupInspection(path, "validated-digest", "source-owner", user);
+        }
+        @Override public String restoreLearning(String user, String path, String checked) {
+            if (failRestore) {
+                throw new AppException("Recovery write failed.");
+            }
+            restoredBy = user;
+            source = path;
+            digest = checked;
+            return "recovery.json";
+        }
     }
 }

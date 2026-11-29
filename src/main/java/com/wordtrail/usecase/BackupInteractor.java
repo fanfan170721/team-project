@@ -1,25 +1,47 @@
 package com.wordtrail.usecase;
+
 import com.wordtrail.usecase.port.BackupRepository;
-/** Account identity is always taken from the signed-in session, never from an imported file. */
+
 public final class BackupInteractor implements BackupUseCase {
     private final BackupRepository repository;
     private final SessionContext session;
+
     public BackupInteractor(BackupRepository repository, SessionContext session) {
-        this.repository = repository; this.session = session;
+        this.repository = repository;
+        this.session = session;
     }
-    private String user() { return session.requireUser().getUsername(); }
-    @Override public void exportTo(String destination) {
-        repository.exportLearning(user(), required(destination));
+
+    @Override
+    public void exportTo(String destination, BackupOutputBoundary output) {
+        String username = session.requireUser().getUsername();
+        repository.exportLearning(username, requiredPath(destination));
+        output.exported(destination);
     }
-    @Override public String inspect(String source) {
-        return repository.inspectLearning(user(), required(source));
+
+    @Override
+    public void inspect(String source, BackupOutputBoundary output) {
+        String username = session.requireUser().getUsername();
+        output.inspected(repository.inspectLearning(username, requiredPath(source)));
     }
-    @Override public String restore(String source, String digest, boolean confirmed) {
-        if (!confirmed) { throw new AppException("Confirm replacement of your learning records first."); }
-        return repository.restoreLearning(user(), required(source), required(digest));
+
+    @Override
+    public void restore(BackupInspection inspection, boolean confirmed, BackupOutputBoundary output) {
+        String username = session.requireUser().getUsername();
+        if (inspection == null || !username.equals(inspection.targetAccount)) {
+            throw new AppException("Validate the backup for the current account first.");
+        }
+        if (!confirmed) {
+            throw new AppException("Confirm replacement of your learning records first.");
+        }
+        String recoveryFile = repository.restoreLearning(username, inspection.source, inspection.digest);
+        session.signOut();
+        output.restored(recoveryFile);
     }
-    private String required(String value) {
-        if (value == null || value.isBlank()) { throw new AppException("Choose a backup file first."); }
+
+    private static String requiredPath(String value) {
+        if (value == null || value.isBlank()) {
+            throw new AppException("Choose a backup file first.");
+        }
         return value;
     }
 }

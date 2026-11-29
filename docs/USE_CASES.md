@@ -1,9 +1,10 @@
 # Use-case specification
 
-**Supporting learning extension:** [UC-11: complete a guided round and UC-12:
-reassess and immediately replace unfinished work](GUIDED_STUDY.md) are implemented
-in PR #17, led by Zidong Yuan. They supplement the three existing team MVP use
-cases below; they do not reassign UC-09 or UC-10 ownership.
+Zidong Yuan leads four supporting use cases in PR #17. The guided-study guide
+specifies [UC-11 and UC-12](GUIDED_STUDY.md). This document specifies
+[UC-13 recorded pronunciation](#uc-13-recorded-pronunciation) and
+[UC-14 backup and restore](#uc-14-back-up-and-restore-learning). The team MVP
+and its three individual leads are documented below.
 
 These specifications describe user-observable behavior. Implementation classes
 belong in `ARCHITECTURE.md`. UC-01 through UC-08 are the AI-assisted application
@@ -238,3 +239,61 @@ Adapter, panel and real Swing workflow tests cover filtering, due boundaries,
 private definitions, account isolation, empty/failure states and identical saved
 progress after repeated plan generation. Automated tests run headlessly; they
 are not evidence of a completed personal desktop or TA demonstration.
+
+## UC-13 Recorded pronunciation
+
+**Primary actor.** A signed-in learner studying a selected word.
+**Preconditions.** A word is selected in Vocabulary, Review later, Flashcards, a
+guided question or the Study word bank.
+**Trigger.** The learner requests the selected word's recorded pronunciation.
+**Success outcome.** The learner hears one recording with its actual accent, source and
+license. Their answer, saved word and study progress stay as they were.
+
+1. Select a word and, optionally, change the US or UK preference.
+2. Click **Listen**. WordTrail shows a loading status while it finds a recording.
+3. Read the attribution while the recording plays. When it ends, the status shows
+   completion with the same attribution.
+
+**Alternatives and failures.**
+
+- **2a.** If only a different accent is available, the status names the accent actually played.
+- **2b–3a.** Click **Stop**, change words or tabs, sign out or close the window to cancel.
+  Starting another recording replaces the previous request. A late result from
+  that request cannot overwrite the new word's status.
+- **2c–3b.** If lookup, decoding or the sound device fails, WordTrail reports that the recording
+  is unavailable. The learner can keep studying and click **Listen** again.
+
+## UC-14 Back up and restore learning
+
+**Primary actor.** A signed-in learner moving a checkpoint between computers or
+recovering an earlier one.
+**Preconditions.** Export needs a new file in a writable location. Restore needs
+a compatible archive and a signed-in destination account, which can have a
+different name from the archive owner.
+**Trigger.** The learner asks to export or restore a checkpoint in **Backup & restore**.
+**Success outcome.** The exported archive holds one learner's records. A confirmed restore
+creates a recovery archive of the destination learner's previous records, replaces
+those records and signs the learner out. Other learners keep their data.
+
+1. Click **Export learning backup** and choose a new JSON filename. Take the file
+   to the destination computer if needed.
+2. Sign in to the intended destination account. Click **Choose and validate backup**
+   and select the file. Read the displayed filename, archive owner and target account.
+3. Tick **Replace my learning records with this validated backup**, then click
+   **Restore and sign out**. WordTrail checks the file again and creates a recovery
+   copy before writing the replacement.
+4. Read the recovery location, sign in with the same credentials, and resume the
+   restored learning records, including any unfinished guided round.
+
+**Alternatives and failures.**
+
+- **1a.** Cancelling the chooser writes nothing. An existing export filename
+  requires a different name.
+- **2a.** Selecting or cancelling another file clears prior confirmation. An invalid
+  or oversized archive cannot be confirmed.
+- **3a.** If the validated file changes, validate it again. A preview made for a
+  different signed-in account cannot authorize a restore.
+- **3b.** If the recovery copy or replacement cannot be written, the learner stays
+  signed in with their previous records. Fix the storage problem and validate again.
+- **4a.** To undo a completed restore, validate the saved recovery archive and confirm
+  it through the same workflow. Credentials, permissions and other accounts are preserved.

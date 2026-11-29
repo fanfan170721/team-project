@@ -1,6 +1,7 @@
 package com.wordtrail.data;
 
 import com.wordtrail.entity.LearningProgress;
+import com.wordtrail.usecase.BackupInspection;
 import com.wordtrail.entity.StudyState;
 import com.wordtrail.usecase.port.StudyRepository;
 import com.wordtrail.entity.QuizAttempt;
@@ -448,13 +449,11 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
         }
     }
 
-    @Override public synchronized String inspectLearning(String username, String source) {
+    @Override public synchronized BackupInspection inspectLearning(String username, String source) {
         byte[] bytes = readBackup(source);
         JSONObject payload = LearningBackupFiles.payload(bytes);
         restoredRoot(username, payload);
-        return LearningBackupFiles.digest(bytes) + "\nBackup for: " + payload.getString("owner")
-                + "\nThis replaces learning data for: " + username
-                + "\nAccounts, passwords, roles and other learners remain unchanged.";
+        return new BackupInspection(source, LearningBackupFiles.digest(bytes), payload.getString("owner"), username);
     }
 
     @Override public synchronized String restoreLearning(String username, String source, String expectedDigest) {

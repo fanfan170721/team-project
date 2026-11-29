@@ -1,5 +1,24 @@
 # Verification record
 
+## PR #17 recorded pronunciation and backup — 2026-11-29
+
+A clean Windows build on JDK 11 passed 196 JUnit tests with zero failures,
+errors or skips. The JaCoCo course-layer report counted 967 covered lines and
+zero missed lines. Checkstyle recorded 1,259 findings. The build used an isolated
+output directory with fresh Surefire, JaCoCo and Checkstyle reports.
+
+The packaged UC-08/09/10 smoke test, 31 package-check regression assertions and
+18 demo-preparation assertions passed. A separate packaged backup check rejected
+an archive changed after inspection, restored a goal and an unfinished round after
+sign-in, and then used the recovery archive to restore the preceding goal.
+The bundled Ogg fixture and a live US
+recording of `world` decoded silently. The packaged dictionary diagnostic
+returned `hello` from Free Dictionary API. An independent Datamuse endpoint
+check found two definitions for the exact same word.
+
+For commands, standard report paths and the PR checks, see [README validation](../README.md#validation).
+Listening through a physical device and reviewing the PR are peer checks.
+
 ## Published MVP and demo preparation — 2026-11-22
 
 Published `main` is `77ea22e`, after peer-approved PR #13 published the reviewed

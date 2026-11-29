@@ -16,6 +16,18 @@ Their full controller/presenter/UI and wiring are now reviewed and merged throug
 PR #9 (US-09) and PR #11 (US-10). Formal use-case flows,
 preconditions and extensions are in `USE_CASES.md`.
 
+PR #17 adds four supporting stories led by Zidong Yuan.
+
+| Story | Learner goal | Acceptance |
+| --- | --- | --- |
+| US-11 | Finish a guided vocabulary round over more than one session. | Reopening resumes the exact question. Retests include missed words and completion credits mastery once. |
+| US-12 | Start at the level recommended by a new placement. | Adopting a result immediately replaces the unfinished 20-word round and preserves completed learning. |
+| US-13 | Listen to a recorded word in a preferred accent. | Playback starts on request, shows the actual recording's accent, source and license, and stops on cancellation or a change of word. |
+| US-14 | Move or recover one account's learning. | The learner sees both account names, confirms the validated file, receives a recovery copy and signs back in to the restored checkpoint. |
+
+See the [guided-study scenarios](GUIDED_STUDY.md), [pronunciation scenarios](USE_CASES.md#uc-13-recorded-pronunciation)
+and [backup scenarios](USE_CASES.md#uc-14-back-up-and-restore-learning).
+
 ## US-01 — Accounts
 
 As a user, I want to create an account and log in so my progress and saved words

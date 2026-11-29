@@ -17,12 +17,12 @@ limits and a small in-memory cache. MP3 and Ogg decoding run away from Swing's
 event thread. Recordings require network access unless already cached in this
 session. Failure leaves learning usable; there is no automatic synthetic fallback.
 
-UC-13: As a learner, I want to hear a recorded pronunciation on demand.
-Success: the selected recording plays with attribution. Alternatives: cancel,
-unavailable word/network/decoder/device, or selection changes before loading ends.
-Input boundary: PronunciationUseCase; interactor: PronunciationInteractor;
-ports: PronunciationClient and PronunciationPlayer; controller: PronunciationController.
-The reference client and MP3/Ogg implementation are adapted from the owned Java reference.
+The [UC-13 specification](USE_CASES.md#uc-13-recorded-pronunciation) gives the
+learner's steps and failure cases. `PronunciationInteractor` uses the client and
+player ports and emits playback events through `PronunciationOutputBoundary`.
+`PronunciationPresenter` formats the actual recording attribution. The controller
+drops queued updates after cancellation. The client and decoder adapters were
+adapted from the team's Java reference.
 
 ## Expanded English bank
 
@@ -78,24 +78,32 @@ Before replacement, the app writes a validated account recovery archive under
 `<data-dir>/backups/before-restore-<id>.json`. If that fails, restore stops.
 The existing atomic store then commits the complete replacement. Recovery uses
 the same import workflow. Other accounts and credentials remain untouched.
-Current question tokens are renewed and the UI signs out to discard stale decks.
+Current question tokens are renewed and a successful restore ends the session.
 Export/cancel and failed validation do not change learning data. Existing export
 files are never overwritten; choose a different name. These JSON archives contain
 personal learning history and should be kept private.
 
-Input boundary: BackupUseCase; interactor: BackupInteractor; port: BackupRepository.
-JsonFileStore owns the atomic account replacement; LearningBackupFiles handles
-bounded files, checksums and export. Views talk only to display adapters.
+The [UC-14 specification](USE_CASES.md#uc-14-back-up-and-restore-learning) includes
+undo and recovery failures. `BackupRepository` returns a `BackupInspection` containing
+the selected file, digest, archive owner and destination account. `BackupInteractor`
+checks confirmation and account identity, calls the repository and ends the
+session after a successful write. `BackupPresenter` formats the output for the
+screen. The controller keeps the typed inspection with the preview returned to it
+at confirmation. The JSON store rechecks the digest and saves the recovery archive
+before atomically committing the destination data.
 
-## Verification (November 28, 2026)
+## Verification on November 29, 2026
 
-- Maven verify: 186 tests passed; Entity and Use Case line coverage is 928/928 (100%).
+- A clean Maven build passed 196 tests. JaCoCo measured 967/967 Entity and Use
+  Case lines (100%). See the [build and report commands](../README.md#validation).
 - Real JSON tests cover another-account restore, password/role isolation, active
   checkpoint recovery, recovery-file round trip, shared-word collisions, invalid
   references/checksum, changed-after-preview files, oversize input and recovery-write failure.
 - Silent audio tests cover actual Ogg decoding, HTTP fixtures, source attribution,
-  host rejection, limits, cancellation and queued stale callbacks.
-- Real Swing tests cover backup selection/cancellation/confirmation/sign-out,
+  host rejection, limits, cancellation during lookup or playback, and already
+  queued messages after a word change, Stop or close.
+- Real Swing tests cover backup selection, cancellation, confirmation, sign-out
+  and a file changed between validation and restore. They also cover
   word-bank search and the existing learning workflows at 934×660 and 1080×780.
 - Packaged JAR: existing UC-08/09/10 smoke test passed. Both the bundled Ogg fixture
   and a live `world` recording downloaded through the declared Commons source

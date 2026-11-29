@@ -20,6 +20,25 @@ snapshot, preventing a retry from awarding partial or duplicate credit. Adoption
 of placement similarly replaces unfinished work and records the applied result
 together. Full behavior and limitations: [guided-study specification](GUIDED_STUDY.md).
 
+## Recorded pronunciation and backup
+
+A learner's audio request follows `PronunciationControls → PronunciationController
+→ PronunciationUseCase`. The interactor uses `PronunciationClient` to fetch the clip
+and `PronunciationPlayer` to play it. It emits loading, playing, finished or failure
+events through `PronunciationOutputBoundary`. Playing and finished carry the
+actual recording's accent, source and license. `PronunciationPresenter` turns
+these events into display text. The controller checks the request identity on
+delivery to the Swing thread so an older word cannot replace the current status.
+
+The backup screen uses `BackupController → BackupUseCase`. During inspection,
+`JsonFileStore` returns a `BackupInspection` with the selected path, digest, archive
+owner and destination account. `BackupPresenter` receives it through
+`BackupOutputBoundary` and builds a preview. The view displays the message and
+passes the same preview back on confirmation. `BackupInteractor` checks the current
+account and confirmation. The store re-reads the file, checks its digest, writes
+the recovery archive and atomically saves the replacement. Only then does the
+interactor end the session and report the recovery path through its output boundary.
+
 ## Dependency direction
 
 ```mermaid
@@ -226,7 +245,7 @@ validation accepts the account's personal IDs and rejects unrelated IDs.
 An OS file lock covers the lifetime of the application. It prevents concurrent
 instances from using one directory; synchronized repository methods protect
 in-process access. Corrupt or unsupported files cause a startup error and are
-preserved. Backups are manual. There is no cross-device synchronization.
+preserved. Learners can export, move and restore a per-account archive through UC-14. Restoring saves a recovery copy. Cross-device transfers require the archive file.
 
 A completed quiz writes exactly one attempt. If the final save fails, the selected
 answer and score do not advance, so retry is safe. Duplicate submissions are

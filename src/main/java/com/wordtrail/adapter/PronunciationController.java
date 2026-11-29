@@ -1,4 +1,5 @@
 package com.wordtrail.adapter;
+
 import com.wordtrail.usecase.PronunciationUseCase;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -19,24 +20,33 @@ public final class PronunciationController implements AutoCloseable {
     private volatile boolean closed;
     private Future<?> request;
     public PronunciationController(PronunciationUseCase input, Executor delivery) {
-        this.input = input; this.delivery = delivery;
+        this.input = input;
+        this.delivery = delivery;
     }
     public synchronized void speak(String word, String accent, Consumer<String> status) {
+        if (closed) {
+            return;
+        }
         stop();
-        if (closed) { return; }
         long token = generation;
+        PronunciationPresenter presenter = new PronunciationPresenter(text -> delivery.execute(() -> {
+            if (!closed && generation == token) {
+                status.accept(text);
+            }
+        }));
         request = worker.submit(() -> input.speak(word, accent,
-                () -> closed || generation != token || Thread.currentThread().isInterrupted(),
-                text -> delivery.execute(() -> {
-                    if (!closed && generation == token) { status.accept(text); }
-                })));
+                () -> closed || generation != token || Thread.currentThread().isInterrupted(), presenter));
     }
     public synchronized void stop() {
         generation++;
-        if (request != null) { request.cancel(true); request = null; }
+        if (request != null) {
+            request.cancel(true);
+            request = null;
+        }
         input.stop();
     }
-    @Override public synchronized void close() {
+    @Override
+    public synchronized void close() {
         closed = true;
         stop();
         worker.shutdownNow();

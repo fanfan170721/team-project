@@ -64,7 +64,10 @@ final class HomePanel extends JPanel {
             tabs.addTab("Study", new StudyPanel(controller.study(), tasks, controller.audio()));
         }
         if (controller.backup() != null) {
-            tabs.addTab("Backup & restore", new BackupPanel(controller, tasks, onLogout));
+            tabs.addTab("Backup & restore", new BackupPanel(controller.backup(), tasks, () -> {
+                if (controller.audio() != null) { controller.audio().stop(); }
+                onLogout.run();
+            }));
         }
         add(tabs, BorderLayout.CENTER);
         tabs.addChangeListener(event -> {

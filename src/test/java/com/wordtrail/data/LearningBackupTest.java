@@ -2,6 +2,7 @@ package com.wordtrail.data;
 
 import com.wordtrail.entity.*;
 import com.wordtrail.usecase.AppException;
+import com.wordtrail.usecase.BackupInspection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -19,7 +20,7 @@ class LearningBackupTest {
         return store;
     }
     private String digest(JsonFileStore store, String user, Path file) {
-        return store.inspectLearning(user, file.toString()).split("\n")[0];
+        return store.inspectLearning(user, file.toString()).digest;
     }
     private String exported(JsonFileStore store, Path file) throws Exception {
         store.exportLearning("allen", file.toString()); return Files.readString(file);
@@ -43,8 +44,12 @@ class LearningBackupTest {
         try (JsonFileStore destination = open("destination")) {
             String peerWord = destination.getWords().get(1).getId();
             destination.saveProgress("peer", destination.getProgress("peer").withReviewWord(peerWord, true));
-            String checked = digest(destination, "peer", archive);
-            String recovery = destination.restoreLearning("peer", archive.toString(), checked);
+            BackupInspection preview = destination.inspectLearning("peer", archive.toString());
+            assertEquals("allen", preview.archiveOwner);
+            assertEquals("peer", preview.targetAccount);
+            assertEquals(archive.toString(), preview.source);
+            assertEquals(java.util.Set.of(peerWord), destination.getProgress("peer").getReviewWordIds());
+            String recovery = destination.restoreLearning("peer", preview.source, preview.digest);
             assertTrue(Files.isRegularFile(Path.of(recovery)));
             assertEquals(Role.LEARNER, destination.findUser("peer").orElseThrow().getRole());
             assertEquals("peer-hash", destination.findUser("peer").orElseThrow().getPasswordHash());
