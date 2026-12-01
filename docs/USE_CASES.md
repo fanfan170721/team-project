@@ -186,8 +186,7 @@ failed write leaves any existing file unchanged. Its 11 tests cover UTF-8 output
 escaping, empty history, atomic replacement and ordinary failure protection/cleanup.
 Fuxuan implemented the CSV adapter; no handoff to Allen is needed.
 
-**Using it (PR #9):** sign in, open the **Export results** tab (shown to every
-account, after the existing tabs) and choose **Export results (CSV)...**. The save
+**Using it:** sign in, open **All tools → Export results** and choose **Export results (CSV)...**. The save
 dialog adds `.csv` when the name has none; if that final file already exists, the
 learner must confirm replacing it. Cancelling either dialog writes nothing and shows
 "Export cancelled". The screen then shows the saved path and the number of results
@@ -229,7 +228,7 @@ tests are merged through PR #7. The dedicated controller, presenter, **Review pl
 tab, application wiring and complete application-flow acceptance tests are in
 PR #11, reviewed and merged as `3f4b4f3`; it is included in integrated delivery.
 
-**Using it:** sign in and open **Review plan**. Choose a topic and a word limit
+**Using it:** sign in and choose **Review plan** on the home screen or under **All tools**. Choose a topic and a word limit
 from 1 to 20, then select **Generate plan**. The table shows due words, effective
 personal definitions, due dates and scheduling reasons; select a row to read its
 full definition and reason. Changing a filter or re-entering the tab clears the
@@ -244,7 +243,7 @@ are not evidence of a completed personal desktop or TA demonstration.
 
 **Primary actor.** A signed-in learner studying a selected word.
 **Preconditions.** A word is selected in Vocabulary, Review later, Flashcards, a
-guided question or the Study word bank.
+guided question or the word bank on the home screen.
 **Trigger.** The learner requests the selected word's recorded pronunciation.
 **Success outcome.** The learner hears one recording with its actual accent, source and
 license. Their answer, saved word and study progress stay as they were.
@@ -257,7 +256,7 @@ license. Their answer, saved word and study progress stay as they were.
 **Alternatives and failures.**
 
 - **2a.** If only a different accent is available, the status names the accent actually played.
-- **2b–3a.** Click **Stop**, change words or tabs, sign out or close the window to cancel.
+- **2b–3a.** Click **Stop**, change words or screens, sign out or close the window to cancel.
   Starting another recording replaces the previous request. A late result from
   that request cannot overwrite the new word's status.
 - **2c–3b.** If lookup, decoding or the sound device fails, WordTrail reports that the recording

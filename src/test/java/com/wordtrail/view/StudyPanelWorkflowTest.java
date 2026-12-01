@@ -49,55 +49,70 @@ class StudyPanelWorkflowTest {
             return null;
         });
         click("auth.submit");
-        edt(() -> {
-            JTabbedPane tabs = (JTabbedPane) find("home.tabs");
-            tabs.setSelectedIndex(tabs.indexOfTab("Study"));
-            return null;
-        });
-        idle();
+        assertVisible("home.start", "home.words", "home.placement", "home.goal");
     }
 
     @ParameterizedTest
     @CsvSource({"934,660", "1080,780"})
     void fullRoundUnknownRetryReopenAndIntegrationRemainUsable(int width, int height) throws Exception {
         open(width, height, true);
+        assertNull(app.controller().study().show().round);
+        assertEquals("Start studying", edt(() -> ((JButton) find("home.start")).getAccessibleContext().getAccessibleName()));
+        snapshot("study-home-" + width);
+        click("home.words");
         edt(() -> {
-            JTabbedPane pages = (JTabbedPane) find("study.pages");
-            pages.setSelectedIndex(pages.indexOfTab("Word bank"));
-            assertEquals(1128, ((JTable) find("bank.table")).getRowCount());
+            JTable words = (JTable) find("bank.table");
+            assertEquals(1128, words.getRowCount());
             ((JTextField) find("bank.search")).setText("homeomorphism");
-            assertEquals(1, ((JTable) find("bank.table")).getRowCount());
-            ((JTable) find("bank.table")).setRowSelectionInterval(0, 0);
+            assertEquals(1, words.getRowCount());
+            words.setRowSelectionInterval(0, 0);
             return null;
         });
         snapshot("english-word-bank-" + width);
-        edt(() -> { ((JTabbedPane) find("study.pages")).setSelectedIndex(0); return null; });
-        click("study.start");
+        click("nav.home");
+        click("home.start");
         assertEquals(20, edt(() -> ((JTable) find("study.overview")).getRowCount()));
-        edt(() -> { ((JTable) find("study.overview")).setValueAt(true, 0, 0); return null; });
+        edt(() -> { ((JTable) find("study.overview")).setValueAt(true, 0, 3); return null; });
         idle();
         snapshot("guided-overview-" + width);
         click("study.advance");
         readable("study.meaning");
         snapshot("guided-learning-" + width);
         while (edt(() -> find("study.advance")) != null) { click("study.advance"); }
-        assertVisible("study.submit", "study.unknown", "study.start", "study.assess", "study.goal.save");
-        snapshot("guided-test-" + width);
-        for (int index = 0; index < 4; index++) {
-            readable("study.choiceText" + index);
-            assertVisible("study.choice" + index);
+        assertVisible("study.unknown");
+        StudyViewModel.RoundView first = app.controller().study().show().round;
+        for (int index = 0; index < first.options.size(); index++) {
+            int option = index;
+            edt(() -> {
+                JButton answer = (JButton) find("study.choice" + option);
+                assertTrue(answer.getAccessibleContext().getAccessibleName().endsWith(first.options.get(option)));
+                assertTrue(answer.getWidth() > 300);
+                javax.swing.text.View text = (javax.swing.text.View) answer.getClientProperty("html");
+                assertTrue(answer.getHeight() >= Math.ceil(text.getPreferredSpan(javax.swing.text.View.Y_AXIS))
+                        + answer.getInsets().top + answer.getInsets().bottom, "All lines fit the answer button");
+                answer.scrollRectToVisible(answer.getVisibleRect().isEmpty()
+                        ? new Rectangle(0, 0, answer.getWidth(), answer.getHeight())
+                        : new Rectangle(0, 0, answer.getWidth(), Math.min(answer.getHeight(), 38)));
+                assertTrue(answer.getVisibleRect().height >= 32, "Answer can be reached with the scroll bar");
+                return null;
+            });
         }
+        assertNull(edt(() -> find("study.goal.save")));
         snapshot("guided-test-" + width);
-        click("study.submit");
-        assertTrue(edt(() -> ((JTextArea) find("app.status")).getText()).contains("Select an answer"));
-        click("study.unknown");
+        if (width == 934) { shortcut(0); } else { click("study.unknown"); }
         String token = app.controller().study().show().round.token;
+        assertNotEquals(first.token, token);
         app.close();
         app = null;
         open(width, height, false);
+        assertEquals("Continue studying", edt(() -> ((JButton) find("home.start")).getAccessibleContext().getAccessibleName()));
+        click("home.start");
         assertEquals(token, app.controller().study().show().round.token);
-        while (edt(() -> find("study.submit")) != null) { correct(); }
-        assertTrue(app.controller().study().show().round.phase.equals("REVIEW"));
+        StudyViewModel.RoundView resumed = app.controller().study().show().round;
+        shortcut(resumed.options.indexOf(resumed.definition) + 1);
+        assertNotEquals(token, app.controller().study().show().round.token);
+        while (edt(() -> find("study.choice0")) != null) { correct(); }
+        assertEquals("REVIEW", app.controller().study().show().round.phase);
         click("study.advance");
         correct();
         StudyViewModel done = app.controller().study().show();
@@ -112,22 +127,24 @@ class StudyPanelWorkflowTest {
         assertTrue(app.controller().exportResults(csv.toString()).success);
         assertTrue(Files.readString(csv).contains("Guided study L1"));
         snapshot("guided-complete-" + width);
-        edt(() -> {
-            JTabbedPane pages = (JTabbedPane) find("study.pages");
-            pages.setSelectedIndex(pages.indexOfTab("Word bank"));
-            assertEquals(1128, ((JTable) find("bank.table")).getRowCount());
-            ((JTextField) find("bank.search")).setText("homeomorphism");
-            assertEquals(1, ((JTable) find("bank.table")).getRowCount());
-            ((JTable) find("bank.table")).setRowSelectionInterval(0, 0);
-            return null;
-        });
-        snapshot("english-word-bank-" + width);
-        edt(() -> { ((JTabbedPane) find("study.pages")).setSelectedIndex(0); return null; });
-        click("study.start");
+        click("nav.home");
+        click("home.mistakes");
+        assertTrue(edt(() -> ((JTextArea) find("study.mistakes")).getText()).contains("Unknown: 1"));
+        click("nav.home");
+        click("home.history");
+        assertTrue(edt(() -> ((JTable) find("study.history")).getRowCount()) >= 1);
+        click("nav.home");
+        click("home.goal");
+        edt(() -> { ((JSpinner) find("study.goal")).setValue(53); return null; });
+        click("study.goal.save");
+        assertEquals(53, app.controller().study().show().goal);
+        click("nav.home");
+        click("home.start");
         String original = app.controller().study().show().round.token;
-        click("study.assess");
+        click("nav.home");
+        click("home.placement");
         for (int index = 0; index < 20; index++) { click("study.unknown"); }
-        assertVisible("study.adopt", "study.start", "study.goal.save");
+        assertVisible("study.adopt");
         click("study.adopt");
         assertEquals(20, edt(() -> ((JTable) find("study.overview")).getRowCount()));
         assertNotEquals(original, app.controller().study().show().round.token);
@@ -135,10 +152,24 @@ class StudyPanelWorkflowTest {
         snapshot("guided-reassessed-" + width);
     }
 
+    private void shortcut(int digit) throws Exception {
+        edt(() -> {
+            KeyStroke key = KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_0 + digit, 0, true);
+            JComponent scope = (JComponent) find("study.choice0");
+            while (scope.getActionForKeyStroke(key) == null) {
+                scope = (JComponent) scope.getParent();
+                assertNotNull(scope, "Shortcut is bound on the current question");
+            }
+            scope.getActionForKeyStroke(key).actionPerformed(
+                    new java.awt.event.ActionEvent(scope, java.awt.event.ActionEvent.ACTION_PERFORMED, "answer"));
+            return null;
+        });
+        idle();
+    }
+
     private void correct() throws Exception {
         StudyViewModel.RoundView round = app.controller().study().show().round;
         click("study.choice" + round.options.indexOf(round.definition));
-        click("study.submit");
     }
 
     private void readable(String name) throws Exception {

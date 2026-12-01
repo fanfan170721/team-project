@@ -64,3 +64,9 @@ feature or teammate-owned MVP use case is removed in this increment.
 ## Resource extension — November 28
 
 Recorded pronunciation, the 1,128-word English bank across 15 heuristic levels, a searchable Word bank, and validated portable account backup/restore are now implemented on the PR preview. See [behavior and verification](LEARNING_RESOURCES.md). The earlier sample-bank limits above describe the baseline. A calibrated assessment, exhaustive multiple senses, achievements and remaining UI polish are still outside this increment.
+
+## Desktop workflow comparison — December 1, 2026
+
+The Java home, overview, word card and quiz were compared with the running Python reference using disposable profiles. The home uses the reference's book illustration and module artwork, a single start/resume tile, a level card, a two-row module grid and a goal footer. The overview lists the word, meaning, level and known marker. The word card centers the term, shows progress and places the next action at the lower right. In a quiz, one click or keys 1–4 answer the question; 0 records an unknown word.
+
+The screens use the team's existing Java controllers, course use cases and saved progress. The home grid includes the team's review plan and portable backups. Personal vocabulary and CSV export are reachable from **All tools**. The Java app uses English definitions, local sign-in and on-demand recorded audio. The Python reference also offers achievement badges, vocabulary-size onboarding and additional goal types.

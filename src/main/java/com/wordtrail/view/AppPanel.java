@@ -22,13 +22,18 @@ public final class AppPanel extends JPanel {
         setBackground(Ui.BACKGROUND);
         content.setBackground(Ui.BACKGROUND);
         status.setName("app.status");
-        status.setRows(2);
+        status.setRows(1);
         status.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
         status.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, Ui.BORDER),
                 BorderFactory.createEmptyBorder(7, 24, 7, 24)));
         status.setForeground(Ui.ACCENT);
-        tasks = new UiTasks(this, status::setText);
+        status.setVisible(false);
+        tasks = new UiTasks(this, message -> {
+            status.setText(message);
+            status.setVisible(!"Ready".equals(message) && !"Learning step saved.".equals(message));
+            revalidate();
+        });
         setPreferredSize(new Dimension(1080, 780));
         add(content, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
@@ -53,6 +58,6 @@ public final class AppPanel extends JPanel {
         content.add(home, BorderLayout.CENTER);
         revalidate();
         repaint();
-        home.refreshFirstTab();
+        home.showHome();
     }
 }

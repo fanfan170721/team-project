@@ -8,6 +8,9 @@ public final class StudyViewModel {
     public String feedback;
     public String mistakes;
     public int goal;
+    public int goalProgress;
+    public int level;
+    public int mastered;
     public RoundView round;
     public RoundView assessment;
     public List<HistoryRow> history;
@@ -16,7 +19,10 @@ public final class StudyViewModel {
         public String token;
         public String phase;
         public String mode;
+        public String title;
         public String heading;
+        public int position;
+        public int total;
         public String word;
         public String definition;
         public String result;

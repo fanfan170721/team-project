@@ -108,7 +108,7 @@ final class LibraryPanel extends JPanel implements Refreshable {
         JPanel collection = collection(prefix, refresh);
         JPanel definition = definition(prefix);
         collection.setMinimumSize(new Dimension(0, 112));
-        definition.setMinimumSize(new Dimension(0, 196));
+        definition.setMinimumSize(new Dimension(0, 206));
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, collection, definition) {
             @Override
             public void doLayout() {

@@ -46,6 +46,11 @@ final class Ui {
 
     private Ui() { }
 
+    static javax.swing.ImageIcon icon(String name, int width, int height) {
+        javax.swing.ImageIcon original = new javax.swing.ImageIcon(Ui.class.getResource("/icons/" + name + ".png"));
+        return new javax.swing.ImageIcon(original.getImage().getScaledInstance(width, height, java.awt.Image.SCALE_SMOOTH));
+    }
+
     static JLabel label(String text, int size) {
         JLabel label = new JLabel(text);
         label.putClientProperty("html.disable", true);
@@ -303,6 +308,7 @@ final class Ui {
         private ThemeButton(String name, String text, boolean primary) {
             super(text);
             this.primary = primary;
+            setBackground(SURFACE);
             setName(name);
             setUI(new BasicButtonUI());
             setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
@@ -319,7 +325,7 @@ final class Ui {
         @Override
         protected void paintComponent(Graphics graphics) {
             Graphics2D canvas = smooth(graphics);
-            Color fill = primary ? ACCENT : SURFACE;
+            Color fill = primary ? ACCENT : getBackground();
             if (!isEnabled()) {
                 fill = BACKGROUND;
             } else if (getModel().isPressed()) {

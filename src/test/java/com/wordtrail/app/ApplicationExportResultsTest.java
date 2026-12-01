@@ -18,7 +18,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import javax.swing.AbstractButton;
-import javax.swing.JTabbedPane;
+import javax.swing.JComboBox;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
@@ -181,16 +181,17 @@ class ApplicationExportResultsTest {
 
         for (String username : List.of("admin", "alice")) {
             signIn(panel, username);
-            JTabbedPane tabs = edt(() -> (JTabbedPane) find(panel, "home.tabs"));
-            int index = edt(() -> tabs.indexOfTab("Export results"));
-            assertEquals(username.equals("admin") ? 6 : 5, index,
-                    "the export tab follows the existing tabs, including Admin when present");
-            assertEquals(index + 1, edt(() -> tabs.indexOfTab("Review plan")),
-                    "the review plan tab follows export without displacing existing tabs");
-            assertEquals(edt(tabs::getTabCount) - 1, edt(() -> tabs.indexOfTab("Backup & restore")));
-            assertEquals(username.equals("admin"), edt(() -> tabs.indexOfTab("Admin") >= 0));
-            assertEquals("ExportResultsPanel", edt(() -> tabs.getComponentAt(index).getClass().getSimpleName()));
-            edt(() -> { tabs.setSelectedIndex(index); return null; });
+            JComboBox<?> menu = edt(() -> (JComboBox<?>) find(panel, "home.tools"));
+            List<String> entries = edt(() -> {
+                List<String> labels = new java.util.ArrayList<>();
+                for (int i = 0; i < menu.getItemCount(); i++) { labels.add(menu.getItemAt(i).toString()); }
+                return labels;
+            });
+            assertTrue(entries.contains("Export results"));
+            assertEquals(entries.indexOf("Export results") + 1, entries.indexOf("Review plan"));
+            assertTrue(entries.contains("Backup & restore"));
+            assertEquals(username.equals("admin"), entries.contains("Admin"));
+            edt(() -> { menu.setSelectedItem("Export results"); return null; });
             waitIdle(panel);
             assertNotNull(edt(() -> find(panel, "export.choose")));
             assertTrue(edt(() -> ((JTextArea) find(panel, "export.result")).getText()).startsWith("Choose"));
@@ -210,7 +211,7 @@ class ApplicationExportResultsTest {
             return null;
         });
         waitIdle(panel);
-        assertNotNull(edt(() -> find(panel, "home.tabs")), "sign-in failed for " + username);
+        assertNotNull(edt(() -> find(panel, "home.tools")), "sign-in failed for " + username);
     }
 
     private static void waitIdle(AppPanel panel) throws Exception {
