@@ -1,10 +1,15 @@
 # WordTrail — Vocabulary Learning
 
-A Java 11 / Swing desktop application for learning English vocabulary. Browse
-topics, study flashcards, take quizzes, save difficult words and track progress.
-Learners can also maintain private vocabulary, export their quiz history and
-generate a daily review plan. Administrators add shared vocabulary and
-multiple-choice questions through forms.
+WordTrail is a Java 11 Swing desktop application for learning English vocabulary.
+A learner can save personal meanings, study flashcards, complete quizzes, export
+results and plan the next review. Administrators can add shared words and questions.
+
+[PR #17](https://github.com/fanfan170721/team-project/pull/17) adds guided 20-word
+rounds and placement reassessment, an offline 1,128-word English bank across 15
+levels, on-demand recorded pronunciation and portable learning backups. A saved
+round resumes at the same question. Adopting a new placement immediately replaces
+the unfinished round. [Guided-study walkthrough](docs/GUIDED_STUDY.md) ·
+[Audio, word bank and backup guide](docs/LEARNING_RESOURCES.md)
 
 **Domain:** Education / language learning. **Team:** Zidong Yuan
 ([fanfan170721](https://github.com/fanfan170721)), Fuxuan Xu
@@ -23,20 +28,17 @@ signed [team contract](TeamContract.md), merged through
 The implementation history is preserved. Code review and each member's own
 use-case contribution must be assessed separately from the contract signatures.
 
-**Published snapshot — November 22, 2026:** `main` at `77ea22e` contains all three
-reviewed MVP flows, the package-verification improvements and the demo tools/guides.
-[PR #13](https://github.com/fanfan170721/team-project/pull/13) published reviewed
-delivery after peer approval; approved [PR #12](https://github.com/fanfan170721/team-project/pull/12)
-then added synthetic demo preparation and presentation walkthroughs. All four
-Windows/Linux and Java 11/17 checks passed on the resulting `main` commit.
-`Emilia/project-delivery` was fast-forwarded to the same commit, preserving the
-existing teammate work base. See [Demo preparation](docs/DEMO_PREPARATION.md)
-and the [presentation outline](docs/PRESENTATION_OUTLINE.md) for the next stage.
+The three MVP flows have been merged into `main`. Their implementation leads
+and PRs are listed under [Minimum viable product](#minimum-viable-product).
+Earlier build measurements are dated in the [verification record](docs/VERIFICATION.md).
+For the demonstration, see the [demo guide](docs/DEMO_PREPARATION.md) and
+[presentation outline](docs/PRESENTATION_OUTLINE.md).
 
 ## Contents
 
 - [Run](#run)
 - [Features and stories](#features-and-stories)
+- [Use cases](#use-cases)
 - [Minimum viable product](#minimum-viable-product)
 - [API and persistence](#api-and-persistence)
 - [Design](#design)
@@ -58,7 +60,7 @@ project directory for saved data and rebuilds when source files have changed.
 Use `.\run.ps1 -Build` to force a complete build, or `.\run.ps1 -Check` to check
 the packaged entry point without opening a window or accessing the internet.
 
-`mvn verify` produces `target/wordtrail.jar`, including the runtime dependency and
+`mvn verify` produces `target/wordtrail.jar`, including the runtime dependencies and
 sample content. Generated builds and local account data are ignored by Git.
 
 In IntelliJ IDEA, open `pom.xml` as a Maven project, select JDK 11+, and run
@@ -75,8 +77,8 @@ java -jar target/wordtrail.jar --check-api hello
 ```
 
 The second command performs a live dictionary diagnostic without opening the GUI
-or modifying saved data. The packaged JAR contains its JSON dependency and seed
-content, so Maven is not required on the machine running the JAR.
+or modifying saved data. The packaged JAR includes its JSON and audio libraries and offline
+learning content, so Maven is not required on the machine running the JAR.
 
 ## Features and stories
 
@@ -92,11 +94,15 @@ content, so Maven is not required on the machine running the JAR.
 | US-08 | Personal words, personal definitions, completed-review counts and sorting | Zidong Yuan |
 | US-09 | Account-specific completed-quiz CSV export with a dedicated screen | Fuxuan Xu |
 | US-10 | Topic-filtered daily review plans with due dates and reasons | Xinyu Huang |
+| US-11 | Resume a 20-word guided round, retest missed words and track mastery | Zidong Yuan |
+| US-12 | Apply a placement result and immediately replace the active round | Zidong Yuan |
+| US-13 | Hear a recorded word and see the actual accent, source and license | Zidong Yuan |
+| US-14 | Export, validate and restore a learner's records with a recovery copy | Zidong Yuan |
 
-All ten software stories are implemented in this integrated version. The first
-eight came from Allen's baseline; Fuxuan's export flow and Xinyu's review-plan flow
-have their own implementation and review histories, listed below. See the
-[delivery checklist](docs/DELIVERY_CHECKLIST.md) for outstanding course evidence.
+The first eight stories came from Zidong's baseline. Fuxuan's export flow and
+Xinyu's review-plan flow have individual implementation and review histories.
+US-11 through US-14 are supporting extensions in this PR.
+[Acceptance criteria](docs/USER_STORIES.md) · [Course delivery checklist](docs/DELIVERY_CHECKLIST.md)
 
 The personal-vocabulary extension adds **Add my word** and **Edit my definition**
 to Vocabulary. Additions and edits belong only to the logged-in account. Flashcards,
@@ -105,6 +111,20 @@ four-choice questions when at least four different definitions are available.
 Complete a flashcard review once per visit; revisiting it can increase the count
 again on the same day. Vocabulary and Review later offer word order, least/most
 reviewed and most-recently-reviewed order. Daily study bars still count distinct words.
+
+## Use cases
+
+The [formal specifications for UC-01 through UC-10](docs/USE_CASES.md) cover
+account access, word lookup, flashcards, quizzes, the review list, progress,
+shared content and the three team MVP flows. Each specifies the actor,
+preconditions, trigger, success outcome, numbered steps and alternate paths.
+
+| Additional use case | Trigger and success outcome | Alternative to check |
+| --- | --- | --- |
+| [UC-11 Guided round](docs/GUIDED_STUDY.md#uc-11-complete-a-guided-vocabulary-round) | A learner starts or resumes 20 words. Completing the round records mastery and history. | An incorrect answer returns in a wrong-only retest. Reopening restores the checkpoint. |
+| [UC-12 Reassessment](docs/GUIDED_STUDY.md#uc-12-reassess-and-immediately-start-at-the-recommended-level) | The learner completes placement and adopts the recommendation. The next 20-word round adopts that level immediately. | Leaving without adopting keeps the current round. |
+| [UC-13 Recorded pronunciation](docs/USE_CASES.md#uc-13-recorded-pronunciation) | The learner selects a word and clicks **Listen**. Playback identifies the actual recording, source and license. | **Stop** or switching words cancels the request. An unavailable recording leaves study usable. |
+| [UC-14 Backup and restore](docs/USE_CASES.md#uc-14-back-up-and-restore-learning) | A signed-in learner exports a checkpoint, validates it for a destination account and confirms restore. A recovery copy is saved before replacement and sign-out. | Cancelling, changing the file or a failed recovery write leaves the destination's records intact. |
 
 ## Minimum viable product
 
@@ -118,31 +138,16 @@ decide what to study today, complete a quiz and retain a copy of the results.
 | UC-09: Export my completed quiz results | Fuxuan Xu | Core (PR #4), atomic CSV adapter (PR #8), dedicated controller/presenter, **Export results** tab, application wiring and acceptance tests (PR #9) reviewed and merged |
 | UC-10: Generate today's due-review plan | Xinyu Huang | Core and 13 tests (PR #7), dedicated controller/presenter, **Review plan** tab, wiring and acceptance tests (PR #11) reviewed and merged |
 
-UC-09 and UC-10 are implemented MVP scope. With PR #9,
-a signed-in learner opens the **Export results** tab, chooses **Export results (CSV)...**
-and saves only their own completed quizzes; an existing file is replaced only after
-confirmation, and cancelling writes nothing ([UC-09 details](docs/USE_CASES.md)).
-The **Review plan** tab selects a topic and a limit of 1–20 words, then shows
-due words, personal definitions, due dates and reasons. Generating a plan does
-not mark words as studied. Both complete flows are present in this integration.
-Fuxuan implemented the CSV adapter, so no handoff to Allen is needed. Each member
-has substantial merged code and a real peer-review record; their own TA
-demonstration and explanation have not been verified. Each use case must
-include its own controller, presenter, interactor/interfaces, UI interaction,
-tests and review evidence. [Individual task instructions](docs/TEAM_TASKS.zh-CN.md)
-give the concrete steps.
+A learner can add a personal word, choose today's due words, complete a quiz and
+export the completed results. Export uses only the signed-in learner's history
+and asks before replacing a CSV. Generating a review plan leaves study counts
+unchanged. The [MVP use cases](docs/USE_CASES.md) include the actors, prerequisites,
+steps and failure scenarios for these flows.
 
-Supporting functionality already implemented: accounts, vocabulary browsing and
-external dictionary lookup, saved review lists, flashcards, quizzes, progress and
-local persistence. Learning from the bundled vocabulary also works offline.
-
-Acceptance: run that loop with a fresh data directory, then restart with the same
-directory and verify the account, saved word and completed quiz remain. The
-automated Swing workflow covers the existing loop; the [demo guide](docs/DEMO.md)
-gives manual steps. UC-09/10 have automated acceptance evidence and remaining
-personal demonstration steps in the
-[formal use-case specification](docs/USE_CASES.md). Admin content editing is an
-implemented supporting feature.
+Accounts, the catalog, flashcards, quizzes, progress and JSON persistence support
+the MVP. Guided study, placement, recorded speech and portable backups extend this
+release. Future work includes calibrated placement and achievements.
+[Reference comparison](docs/REFERENCE_PARITY_AUDIT.md) · [Demo steps](docs/DEMO.md)
 
 ## Domain entities
 
@@ -153,6 +158,8 @@ implemented supporting feature.
 | `QuizQuestion` | id, wordId, prompt, four options, correctIndex | Validate distinct options and correct index; retrieve question data |
 | `QuizAttempt` | completedAt, topic, correct, total | Validate score bounds; retrieve the completed result |
 | `LearningProgress` | reviewWordIds, studyDays, attempts, personalWords, definitions, reviewCounts, lastReviewed | `withReviewWord`, `withCompletedReview`, `withAttempt`, `withPersonalWord`, `withDefinition`; retrieve account-specific history |
+| `StudyState` | level, goalTarget, goalBaseline, mastered, mistakes, history, round, assessment | Copy a detached checkpoint with its mid-round answers and pending items |
+| `PronunciationClip` | audio, accent, source, license | `audio()` returns a copy of the audio bytes. `accent()`, `source()` and `license()` identify the recording. |
 
 The [architecture document](docs/ARCHITECTURE.md) explains invariants and storage;
 the [use-case specification](docs/USE_CASES.md) describes observable behavior.
@@ -164,26 +171,32 @@ the [use-case specification](docs/USE_CASES.md) describes observable behavior.
   Use **Look up selected word online** in Vocabulary or **Fill from online
   dictionary** in Admin. Lookup returns the first usable definition and optional
   example, with the request URL retained as attribution.
-- **Live backup:** [Datamuse API](https://www.datamuse.com/api/),
-  `GET https://api.datamuse.com/words?sp={word}&md=d&max=1`. If the primary service
-  fails, the app tries this second live provider and accepts only an exact word
-  match. Results retain the actual provider URL and show your saved definition
-  separately. The primary service returned HTTP 530 during earlier October checks;
-  the primary lookup of `hello` succeeded again on November 17, 2026.
-  Datamuse announces an API-key requirement in 2027; consult its documented policy
-  if using the application after that change.
-- **Persistence:** `.wordtrail/wordtrail.json`, UTF-8 JSON. Accounts, salted PBKDF2
-  hashes, admin content, review lists, study dates and completed quizzes survive
-  restart. Admin vocabulary is shared; personal additions, definition overrides,
-  review counts, last-review times and learning records belong to individual users.
-  Existing version-1 data still loads. Old study records are preserved; review
-  counts start at zero when no explicit review-count field existed.
-- **Offline:** 16 original sample words and 16 questions across Travel, Technology,
-  Daily Life and Nature. Local learning works without internet. API errors appear
-  in the status area and do not pretend to be successful lookups.
-- **File safety:** write a temporary snapshot, flush it and replace the data file;
-  use an OS process lock to prevent two instances overwriting one folder. Invalid
-  data is preserved and reported. Close the app before backing up the JSON file.
+- **Fallback dictionary.** [Datamuse API](https://www.datamuse.com/api/),
+  `GET https://api.datamuse.com/words?sp={word}&md=d&max=1`. When primary lookup
+  fails, the app accepts only an exact word match and displays the actual provider.
+  On November 29, 2026 the packaged primary lookup returned a definition of
+  `hello`. A separate request to the fallback endpoint returned the exact word
+  with two definitions.
+- **Recorded speech.** The Free Dictionary API supplies audio links. When a
+  recording points to a Wikimedia Commons source, WordTrail can retrieve that
+  source through the [MediaWiki API](https://www.mediawiki.org/wiki/API:Imageinfo).
+  On November 29 the packaged client fetched the US recording of `world` via
+  Commons and decoded it silently. The app displays the recording's attribution.
+- **Persistence and older profiles.** `.wordtrail/wordtrail.json` stores accounts,
+  password hashes, shared content and private learning records. Version-1 profiles
+  still load. Missing review-count fields default to zero. Without a guided-study
+  section, a learner starts with fresh guided progress. Saved rounds keep their
+  original questions and all 60 legacy curriculum IDs and meanings still resolve.
+- **Offline content.** The original catalog has 16 sample words and 16 quiz
+  questions across four topics. The **Study → Word bank** curriculum separately
+  contains 1,128 distinct English words across 15 levels. Both ship in the JAR.
+- **File safety and portability.** A process lock protects the profile directory.
+  Profile updates use a temporary snapshot and atomic replacement where supported.
+  **Backup & restore** exports one learner's records to a new file. Restore checks
+  the previewed bytes, saves a recovery archive and then replaces that learner's
+  records. The [backup guide](docs/LEARNING_RESOURCES.md#backup-and-restore)
+  explains the file format and recovery steps.
+
 - The supplied `DBUserDataAccessObject.java` informed the repository/adapter design.
   This project uses a public dictionary API plus local storage instead of the
   example's shared HTTP user server. These provide the API and persistence
@@ -210,68 +223,34 @@ Repository, Adapter, Strategy and dependency injection patterns support the desi
 Personal vocabulary edits pass immutable input DTOs to the interactor, which
 reports persisted success or expected failure through `PersonalVocabularyOutputBoundary`.
 The dedicated presenter creates the save result. The UI keeps entered text after
-failure and selects the saved word after a successful refresh. See the
+failure and selects the saved word after a successful refresh. Pronunciation and backup
+each have their own input and output boundaries, interactor, controller and presenter.
+The backup screen passes the validated preview back for confirmation. See the
 [UC-08 walkthrough](docs/ARCHITECTURE.md#uc-08-personal-vocabulary-edit-flow) for the
 request, output and thread boundaries.
 
 ## Validation
 
-The published `77ea22e` tree passed **147 JUnit tests**, **633/633 Entity and Use
-Case lines**, **31 package-check assertions**, **18 demo-tool assertions** and
-**152 launcher assertions under PowerShell 7**. Its packaged-flow check passed
-and `main` CI passed all four platform/JDK jobs. Checkstyle still reports 623
-findings. The Windows PowerShell 5.1 launcher invocation was blocked by its local
-script policy; no policy was changed. These are automated checks, not a timed
-team rehearsal or TA demonstration.
+The November 29, 2026 Windows/JDK 11 clean build of PR #17 passed **196 JUnit tests**
+with zero failures, errors or skips. JaCoCo measured **967/967 executable Entity
+and Use Case lines (100%)**. Checkstyle reported **1,259 findings** across the
+configured sources. The same JAR passed the offline UC-08/09/10 smoke test,
+31 package-check assertions, 18 demo-preparation assertions and silent Ogg
+decoding. A packaged backup round trip also verified that a changed file is rejected,
+restore ends the session, and the recovery archive brings back the preceding goal.
+The automated checks use isolated accounts and files.
 
-Historical publication-candidate verification on **November 22 at 13:15 EST** passed
-**147 JUnit tests** with zero failures, errors or skips, **633/633 Entity and Use
-Case lines** covered, and **31 package-check process assertions**. The newly
-built executable passed the offline packaged-flow probe. Checkstyle reports
-623 findings. The application, build configuration and tools match reviewed
-delivery `924c56f`; see [VERIFICATION.md](docs/VERIFICATION.md) for artifact details.
-These earlier local measurements preceded publication. Earlier validation history follows.
+```sh
+mvn clean verify
+java tools/CheckPackage.java target/wordtrail.jar target/package-check
+java -cp target/wordtrail.jar tools/CheckRecordedPronunciation.java src/test/resources/audio/hello-uk.ogg
+```
 
-On November 20, 2026, verification of PR #6's working tree, including merged
-PR #7/#8 and the review follow-up fixes, passed 100 JUnit tests with no failures,
-errors or skips: startup-failure process exit, business rules, hashing,
-atomic persistence, malformed data, local HTTP responses, architectural dependencies, presenters and
-an end-to-end Swing flow. Automated tests use a local HTTP server or injected
-dictionary double; they do not rely on the public API being online. A manual
-`--check-api hello` checks the real service separately.
-
-The Swing integration test clicks actual controls in headless mode, verifies all
-eight stories and restarts the real JSON store. It writes screenshots to
-`target/ui-snapshots/`. GitHub Actions passed all four Windows/Linux and Java 11/17
-combinations for `62adf65`. The eight UC-09 core tests use an exporter double;
-11 CSV adapter tests exercise real files, and 13 UC-10 core tests use fixed clocks.
-PR #9 adds export adapter, chooser, panel and real-application tests. Its reviewed
-integration with PR #6 (`69b9ee9`) passed 135 tests and eight online checks before
-merging. The combined UC-09/UC-10 feature tree (`669cde3`, also the tree of
-PR #11's `5a512ae`) passed 147 tests on November 21, 2026; all eight current
-online checks passed before PR #11 merged as `3f4b4f3`. PR #10's updated working
-tree passed 147 tests again at 15:00 EST, plus its offline package probe and 23
-package-check regression assertions. Its subsequent concurrency fix at `87d903e`
-passed **31 package-check assertions** and all eight online checks. Xinyu's
-[follow-up approval](https://github.com/fanfan170721/team-project/pull/10#pullrequestreview-6009455370)
-confirmed the 147-test build, 633/633 core coverage and packaged UC-08/09/10 probe;
-PR #10 then merged as `924c56f` on November 22. Publication-candidate measurements
-are recorded separately in [VERIFICATION.md](docs/VERIFICATION.md). A separate offline
-packaged-JAR check passed application wiring, bundled words/questions, the JSON
-dependency and account/personal-word persistence after reopening; it uses no UI
-or network. The package and launcher CI additions passed all four combinations
-at `8cee42f`; consult [PR #5](https://github.com/fanfan170721/team-project/pull/5)
-for the checks on subsequent changes.
-
-JaCoCo measures **633/633 executable lines (100%)** in the current Entity and Use
-Case layers, including the use-case ports. The report covers every class in those
-packages. New MVP code must keep meeting that target. `mvn verify` also runs
-Checkstyle: the PR #6 snapshot retained 588 findings across 113 Java source
-files; the current integrated tree reports 623 findings across 130 Java source
-files. Cached report
-entries are not a count of all source files. A
-successful build does not mean there are no style warnings. See
-`docs/VERIFICATION.md` for the measured snapshot and report paths.
+Test reports are in `target/surefire-reports/`, course-layer coverage in
+`target/site/jacoco-course-layers/`, style findings in `target/checkstyle-result.xml`
+and headless Swing screenshots in `target/ui-snapshots/`. Physical speaker or
+headphone playback is a manual check. [PR checks](https://github.com/fanfan170721/team-project/pull/17/checks) ·
+[Earlier verification snapshots](docs/VERIFICATION.md)
 
 ## Screenshots
 
@@ -290,6 +269,8 @@ demo accounts and content. Desktop fonts and window decorations vary by OS.
 
 - [User stories and acceptance criteria](docs/USER_STORIES.md)
 - [Formal use cases and MVP ownership](docs/USE_CASES.md)
+- [Guided study and placement](docs/GUIDED_STUDY.md)
+- [Recorded audio, English curriculum and portable backups](docs/LEARNING_RESOURCES.md)
 - [Architecture, patterns, SOLID and tradeoffs](docs/ARCHITECTURE.md)
 - [UI wireframes](docs/UI_WIREFRAMES.md)
 - [Development and review workflow](docs/DEVELOPMENT.md)
