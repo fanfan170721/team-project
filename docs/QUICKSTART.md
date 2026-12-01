@@ -6,7 +6,7 @@
 
 1. Download `WordTrail-Windows-x64` from a successful [build](https://github.com/fanfan170721/team-project/actions/workflows/ci.yml) and extract the whole ZIP.
 2. Open **WordTrail.exe**. Keep the EXE, `app`, `runtime` and supporting files together. The downloadable version stores accounts and progress in `%LOCALAPPDATA%\WordTrail\profile`.
-3. Sign in and click **Start studying**. Your next visit shows **Continue studying** if a round is in progress.
+3. Create an account to begin placement. Answer the 20 questions or click **Choose my own level and goal** to skip to setup. Save your level and target, then click **Start studying**. Returning users see **Continue studying** for a saved round.
 
 For an existing WordTrail profile, close its other window and launch the EXE with `--data-dir` followed by that profile folder. A Windows shortcut can keep this argument for future launches.
 
@@ -87,7 +87,7 @@ The output is `target/windows/WordTrail/WordTrail.exe`. For a local installation
 
 The home card starts or resumes a 20-word round. The overview lets you mark words you already know. Choose **Learn these words**, then **Next word** until **Start quiz** appears. Click a definition once or press **1–4** to answer. Press **0** for an unknown word. Choose **Listen** when you want to hear a recording.
 
-The home cards open the mistake notebook, round history, review plan, word bank, new-word goal and backups. Use **All tools** to open the following screens.
+The home cards open the mistake notebook, round history, review plan, word bank, achievements and backups. Choose **Set level & goal** in the footer to change your preferences. Use **All tools** to open the following screens.
 
 1. **Vocabulary:** Select a topic or search for a word or meaning. Selecting a
    table row shows its definition and example. **Save for review later** adds it

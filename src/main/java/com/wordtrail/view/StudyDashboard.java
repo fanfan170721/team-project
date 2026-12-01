@@ -1,6 +1,5 @@
 package com.wordtrail.view;
 
-import com.wordtrail.adapter.StudyController;
 import com.wordtrail.adapter.StudyViewModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -19,9 +18,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 
-final class StudyDashboard extends JPanel implements Refreshable {
-    private final StudyController controller;
-    private final UiTasks tasks;
+final class StudyDashboard extends JPanel {
+    private final JButton achievements = Ui.button("home.achievements", "Achievements");
     private final JButton start = Ui.button("home.start", "");
     private final JLabel action = Ui.heading("Start studying", 15);
     private final JLabel level = Ui.heading("", 29);
@@ -30,11 +28,9 @@ final class StudyDashboard extends JPanel implements Refreshable {
     private final JLabel session = Ui.muted("", 15);
     private final JProgressBar progress = new JProgressBar();
 
-    StudyDashboard(StudyController controller, UiTasks tasks, Consumer<StudyPanel.Page> open,
+    StudyDashboard(Consumer<StudyPanel.Page> open,
                    Consumer<String> openTool, boolean hasBackup) {
         super(new BorderLayout());
-        this.controller = controller;
-        this.tasks = tasks;
         setBackground(Ui.BACKGROUND);
         JPanel body = new JPanel(new GridBagLayout());
         body.setOpaque(false);
@@ -93,7 +89,8 @@ final class StudyDashboard extends JPanel implements Refreshable {
         links.add(tile("history", "Round history", "history", () -> open.accept(StudyPanel.Page.HISTORY)));
         links.add(tile("plan", "Review plan", "assessment", () -> openTool.accept("Review plan")));
         links.add(tile("words", "Word bank", "queue", () -> open.accept(StudyPanel.Page.WORDS)));
-        links.add(tile("goal", "New-word goal", "goals", () -> open.accept(StudyPanel.Page.GOAL)));
+        decorateTile(achievements, "achievements", () -> open.accept(StudyPanel.Page.ACHIEVEMENTS));
+        links.add(achievements);
         if (hasBackup) {
             links.add(tile("backup", "Backup & restore", "settings", () -> openTool.accept("Backup & restore")));
         } else {
@@ -133,18 +130,14 @@ final class StudyDashboard extends JPanel implements Refreshable {
         JPanel goalActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 0));
         goalActions.setOpaque(false);
         goalActions.add(goal);
-        JButton edit = Ui.button("home.editGoal", "Edit goal");
+        JButton edit = Ui.button("home.goal", "Set level & goal");
         edit.addActionListener(event -> open.accept(StudyPanel.Page.GOAL));
         goalActions.add(edit);
         footer.add(goalActions, BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
     }
 
-    @Override public void refresh() {
-        tasks.run("Loading your study", controller::show, this::render);
-    }
-
-    private void render(StudyViewModel data) {
+    void render(StudyViewModel data) {
         boolean active = data.round != null && !"COMPLETED".equals(data.round.phase)
                 && !"SUPERSEDED".equals(data.round.phase);
         String label = active ? "Continue studying" : "Start studying";
@@ -156,17 +149,22 @@ final class StudyDashboard extends JPanel implements Refreshable {
         progress.setMaximum(data.goal);
         progress.setValue(data.goalProgress);
         goal.setText(data.goalProgress + " / " + data.goal);
+        achievements.setText("Achievements  " + data.earnedBadges + "/" + data.badges.size());
     }
 
     private static JButton tile(String name, String label, String art, Runnable open) {
         JButton button = Ui.button("home." + name, label);
+        decorateTile(button, art, open);
+        return button;
+    }
+
+    private static void decorateTile(JButton button, String art, Runnable open) {
         button.setIcon(Ui.icon(art, 42, 42));
         button.setIconTextGap(15);
         button.setHorizontalAlignment(JButton.LEADING);
         button.setFont(button.getFont().deriveFont(15f));
         button.setPreferredSize(new Dimension(185, 76));
         button.addActionListener(event -> open.run());
-        return button;
     }
 
     private static JPanel column() {

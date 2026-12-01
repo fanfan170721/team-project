@@ -10,5 +10,6 @@ public interface StudyInputBoundary {
     void assess();
     void adopt(String token);
     void goal(int target);
+    void configure(int level, int target, boolean replaceUnfinished);
     void replay(String id);
 }

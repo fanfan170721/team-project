@@ -55,6 +55,57 @@ class StudyInteractorTest {
     private Round round() { return store.getStudy("allen").round; }
     private Round assessment() { return store.getStudy("allen").assessment; }
 
+    @Test void initialPlacementManualPreferencesAndAwardsSurviveRealStorage() {
+        assertTrue(store.getStudy("allen").onboarding);
+        study.assess();
+        correct(true);
+        assertEquals(1, assessment().position);
+        assertTrue(com.wordtrail.entity.StudyAchievement.from(store.getStudy("allen")).stream().noneMatch(b -> b.earned()));
+        study.configure(2, 150, false);
+        assertFalse(store.getStudy("allen").onboarding);
+        assertNull(assessment());
+        assertEquals(2, store.getStudy("allen").level);
+        assertEquals(150, store.getStudy("allen").goalTarget);
+        assertThrows(AppException.class, () -> study.configure(0, 150, false));
+        assertThrows(AppException.class, () -> study.configure(2, 0, false));
+        study.start();
+        String original = round().id;
+        assertThrows(AppException.class, () -> study.configure(1, 500, false));
+        assertEquals(original, round().id);
+        study.configure(1, 500, true);
+        assertNotEquals(original, round().id);
+        assertEquals("SUPERSEDED", store.getStudy("allen").history.get(0).phase);
+        assertTrue(com.wordtrail.entity.StudyAchievement.from(store.getStudy("allen")).get(0).earned());
+        for (int next = 0; next < 5; next++) {
+            study.start();
+            for (int i = 0; i < 20; i++) { study.known(round().token(), i, true); }
+            study.advance(round().token());
+        }
+        List<com.wordtrail.entity.StudyAchievement> badges = com.wordtrail.entity.StudyAchievement.from(store.getStudy("allen"));
+        assertEquals(7, badges.size());
+        assertEquals("2026-11-27T12:00:00Z", badges.get(0).earnedAt);
+        assertTrue(badges.get(1).earned());
+        assertEquals("2026-11-27T12:00:00Z", badges.get(1).earnedAt);
+        assertFalse(badges.get(2).earned());
+        assertEquals(100, badges.get(2).progress);
+    }
+
+    @Test void completedInitialPlacementCanBeAdjustedBeforeCommittingTheGoal() {
+        study.assess();
+        for (int i = 0; i < 20; i++) { correct(true); }
+        assertEquals("COMPLETED", assessment().phase);
+        failSave = true;
+        assertThrows(AppException.class, () -> study.configure(2, 80, false));
+        assertTrue(store.getStudy("allen").onboarding);
+        failSave = false;
+        study.configure(2, 80, false);
+        assertFalse(store.getStudy("allen").onboarding);
+        assertFalse(assessment().adopted.isEmpty());
+        assertNull(round());
+        study.assess();
+        assertEquals("TEST", assessment().phase);
+    }
+
     private void learnToTest() {
         while (!round().phase.equals("TEST") && !round().phase.equals("COMPLETED")) {
             study.advance(round().token());

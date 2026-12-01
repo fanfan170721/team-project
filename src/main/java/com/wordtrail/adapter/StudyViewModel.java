@@ -11,6 +11,9 @@ public final class StudyViewModel {
     public int goalProgress;
     public int level;
     public int mastered;
+    public boolean onboarding;
+    public List<Object[]> badges;
+    public int earnedBadges;
     public RoundView round;
     public RoundView assessment;
     public List<HistoryRow> history;
@@ -21,6 +24,7 @@ public final class StudyViewModel {
         public String mode;
         public String title;
         public String heading;
+        public int level;
         public int position;
         public int total;
         public String word;

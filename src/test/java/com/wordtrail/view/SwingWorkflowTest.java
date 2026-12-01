@@ -559,6 +559,11 @@ class SwingWorkflowTest {
         text("auth.username", username); text("auth.password", "password123");
         if (creating) { text("auth.confirm", "password123"); }
         click("auth.submit");
+        if (creating) {
+            assertNotNull(edt(() -> component("study.choice0", JButton.class)));
+            click("onboarding.manual");
+            click("study.goal.save");
+        }
         assertNotNull(edt(() -> component("home.start", JButton.class)), status());
         openTool("Vocabulary");
     }

@@ -13,6 +13,7 @@ final class StudyJson {
 
     static JSONObject write(StudyState state) {
         JSONObject result = new JSONObject().put("version", 1).put("level", state.level)
+                .put("onboarding", state.onboarding).put("firstRoundAt", state.firstRoundAt)
                 .put("goalTarget", state.goalTarget).put("goalBaseline", state.goalBaseline)
                 .put("learned", state.learned).put("practiced", state.practiced)
                 .put("mastered", state.mastered).put("mistakes", state.mistakes);
@@ -28,6 +29,9 @@ final class StudyJson {
         StudyState state = new StudyState();
         if (json == null) { return state; }
         require(json.getInt("version") == 1);
+        state.onboarding = json.has("onboarding") && json.getBoolean("onboarding");
+        state.firstRoundAt = json.has("firstRoundAt") ? json.getString("firstRoundAt") : "";
+        if (!state.firstRoundAt.isEmpty()) { java.time.Instant.parse(state.firstRoundAt); }
         state.level = json.getInt("level");
         state.goalTarget = json.getInt("goalTarget");
         state.goalBaseline = json.getInt("goalBaseline");

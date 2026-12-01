@@ -75,6 +75,7 @@ class LearningScreenLayoutTest {
         }, clock);
         controller = application.controller();
         controller.setup("admin", "password123".toCharArray());
+        controller.study().configure(1, 100, false);
         controller.addWord(LONG_TERM, LONG_TOPIC, DEFINITION, "A complete example.", "Offline test fixture");
         String wordId = controller.browse(LONG_TOPIC, "").words.get(0).id;
         controller.addQuestion(wordId, PROMPT, OPTIONS, 0);

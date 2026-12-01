@@ -32,13 +32,15 @@ import javax.swing.text.View;
 final class StudyPanel extends JPanel {
     enum Page {
         ROUND("Study"), PLACEMENT("Placement"), WORDS("Word bank"), MISTAKES("Mistake notebook"),
-        HISTORY("Round history"), GOAL("New-word goal");
+        HISTORY("Round history"), GOAL("Your level and goal"), ACHIEVEMENTS("Achievements");
         final String title;
         Page(String title) { this.title = title; }
     }
 
     private final StudyController controller;
     private final UiTasks tasks;
+    private final Runnable home;
+    private final JButton manual = Ui.button("onboarding.manual", "Choose my own level and goal");
     private final PronunciationController pronunciation;
     private final PronunciationControls audio;
     private final JLabel title = Ui.heading("Study", 29);
@@ -46,10 +48,11 @@ final class StudyPanel extends JPanel {
     private WordBankPanel bank;
     private Page page;
 
-    StudyPanel(StudyController controller, UiTasks tasks, PronunciationController pronunciation) {
+    StudyPanel(StudyController controller, UiTasks tasks, PronunciationController pronunciation, Runnable home) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
         this.tasks = tasks;
+        this.home = home;
         this.pronunciation = pronunciation;
         audio = new PronunciationControls(pronunciation);
         setBackground(Ui.BACKGROUND);
@@ -57,12 +60,19 @@ final class StudyPanel extends JPanel {
         content.setOpaque(false);
         title.setIcon(Ui.icon("learning", 36, 36));
         title.setIconTextGap(11);
-        add(title, BorderLayout.NORTH);
+        JPanel heading = new JPanel(new BorderLayout(12, 0));
+        heading.setOpaque(false);
+        heading.add(title, BorderLayout.WEST);
+        manual.addActionListener(event -> open(Page.GOAL));
+        manual.setVisible(false);
+        heading.add(manual, BorderLayout.EAST);
+        add(heading, BorderLayout.NORTH);
         add(content, BorderLayout.CENTER);
     }
 
     void open(Page destination) {
         page = destination;
+        manual.setVisible(false);
         title.setText(page.title);
         audio.word("");
         content.removeAll();
@@ -88,7 +98,10 @@ final class StudyPanel extends JPanel {
         content.removeAll();
         title.setText(page.title);
         tasks.message(value.feedback.isEmpty() ? "Ready" : value.feedback);
-        if (page == Page.HISTORY) {
+        manual.setVisible(value.onboarding && page == Page.PLACEMENT);
+        if (page == Page.ACHIEVEMENTS) {
+            badges(value);
+        } else if (page == Page.HISTORY) {
             history(value);
         } else if (page == Page.GOAL) {
             goal(value);
@@ -102,7 +115,15 @@ final class StudyPanel extends JPanel {
             title.setText(round.title);
             audio.word(round.word);
             content.add(Ui.muted(round.heading, 14), BorderLayout.NORTH);
-            if ("OVERVIEW".equals(round.phase)) { overview(round); }
+            if (assessing && value.onboarding && "COMPLETED".equals(round.phase)) {
+                title.setText("Your placement result");
+                JPanel result = Ui.surface(new BorderLayout(0, 18), 24);
+                result.add(Ui.display(round.result), BorderLayout.CENTER);
+                JButton next = Ui.primaryButton("onboarding.next", "Choose my goal");
+                next.addActionListener(event -> open(Page.GOAL));
+                result.add(rightAligned(next), BorderLayout.SOUTH);
+                content.add(result);
+            } else if ("OVERVIEW".equals(round.phase)) { overview(round); }
             else if ("COMPLETED".equals(round.phase)) { completed(round, assessing); }
             else { question(round, assessing); }
         }
@@ -137,27 +158,69 @@ final class StudyPanel extends JPanel {
         content.add(Ui.row(replay), BorderLayout.SOUTH);
     }
 
+    private void badges(StudyViewModel value) {
+        DefaultTableModel rows = new DefaultTableModel(
+                new String[]{"Achievement", "Status", "Progress", "Date earned (UTC)"}, 0) {
+            @Override public boolean isCellEditable(int row, int column) { return false; }
+        };
+        value.badges.forEach(rows::addRow);
+        JTable table = new JTable(rows);
+        table.setName("study.badges");
+        Ui.styleTable(table);
+        JScrollPane scroll = Ui.scroll(table);
+        scroll.setColumnHeaderView(table.getTableHeader());
+        content.add(Ui.muted(value.earnedBadges + " of " + value.badges.size()
+                + " earned. Each completed new round counts 20 practice words.", 14), BorderLayout.NORTH);
+        content.add(scroll, BorderLayout.CENTER);
+    }
+
     private void goal(StudyViewModel value) {
+        boolean recommended = value.onboarding && value.assessment != null && "COMPLETED".equals(value.assessment.phase);
+        int firstLevel = recommended ? value.assessment.level : value.level;
+        JSpinner level = new JSpinner(new SpinnerNumberModel(firstLevel, 1, 15, 1));
+        level.setName("study.level");
+        level.getAccessibleContext().setAccessibleName("Starting vocabulary level");
         JSpinner target = new JSpinner(new SpinnerNumberModel(value.goal, 1, 1000000, 10));
         target.setName("study.goal");
         target.getAccessibleContext().setAccessibleName("New-word goal");
-        JButton save = Ui.primaryButton("study.goal.save", "Set new-word goal");
+        javax.swing.JCheckBox replace = new javax.swing.JCheckBox("Replace my unfinished round with 20 words at the new level");
+        replace.setName("study.replace");
+        replace.setOpaque(false);
+        boolean active = value.round != null && !"COMPLETED".equals(value.round.phase);
+        replace.setVisible(false);
+        level.addChangeListener(event -> {
+            replace.setSelected(false);
+            replace.setVisible(active && !level.getValue().equals(value.level));
+            revalidate();
+        });
+        JButton save = Ui.primaryButton("study.goal.save", value.onboarding ? "Finish setup" : "Save preferences");
         save.addActionListener(event -> {
             try {
+                level.commitEdit();
                 target.commitEdit();
-                int newGoal = (Integer) target.getValue();
-                run(() -> controller.goal(newGoal));
+                int selectedLevel = (Integer) level.getValue();
+                int selectedGoal = (Integer) target.getValue();
+                boolean confirmed = replace.isSelected();
+                tasks.run("Saving study preferences", () -> controller.configure(selectedLevel, selectedGoal, confirmed),
+                        saved -> home.run());
             } catch (ParseException invalid) {
-                tasks.message("Enter a whole-number goal from 1 to 1000000.");
+                tasks.message("Enter a whole-number level and goal.");
             }
         });
-        JPanel form = Ui.surface(new BorderLayout(8, 8), 22);
-        form.add(Ui.label(value.goalProgress + " of " + value.goal + " new words", 18), BorderLayout.NORTH);
-        form.add(Ui.row(target, save), BorderLayout.CENTER);
-        JTextArea totals = Ui.display(value.summary);
-        totals.setRows(2);
-        form.add(totals, BorderLayout.SOUTH);
-        content.add(form, BorderLayout.NORTH);
+        JPanel card = Ui.surface(new BorderLayout(0, 12), 24);
+        card.add(Ui.label(recommended ? "Your placement suggests Level " + firstLevel + ". You can adjust it here."
+                : "Choose your starting level and how many new words you want to learn.", 16), BorderLayout.NORTH);
+        JPanel fields = new JPanel(new java.awt.GridBagLayout());
+        fields.setOpaque(false);
+        Ui.formRow(fields, 0, "Level (1–15)", level);
+        Ui.formRow(fields, 1, "New words to learn", target);
+        card.add(fields, BorderLayout.CENTER);
+        JPanel actions = new JPanel(new BorderLayout(0, 6));
+        actions.setOpaque(false);
+        actions.add(replace, BorderLayout.NORTH);
+        actions.add(rightAligned(save), BorderLayout.SOUTH);
+        card.add(actions, BorderLayout.SOUTH);
+        content.add(card, BorderLayout.NORTH);
     }
 
     private void overview(StudyViewModel.RoundView round) {

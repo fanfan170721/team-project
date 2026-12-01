@@ -175,7 +175,9 @@ class ApplicationExportResultsTest {
     @Test
     void theRunningApplicationShowsTheExportTabToEveryAccount() throws Exception {
         controller.setup("admin", "password123".toCharArray());
+        controller.study().configure(1, 100, false);
         controller.register("alice", "password123".toCharArray());
+        controller.study().configure(1, 100, false);
         controller.logout();
         AppPanel panel = edt(() -> new AppPanel(controller));
 

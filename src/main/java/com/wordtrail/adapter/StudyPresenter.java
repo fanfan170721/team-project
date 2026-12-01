@@ -21,6 +21,14 @@ public final class StudyPresenter implements StudyOutputBoundary {
         view.level = state.level;
         view.mastered = state.mastered.size();
         view.goalProgress = state.learned - state.goalBaseline;
+        view.onboarding = state.onboarding;
+        view.badges = new ArrayList<>();
+        for (com.wordtrail.entity.StudyAchievement badge : com.wordtrail.entity.StudyAchievement.from(state)) {
+            String date = badge.earnedAt.isEmpty() ? "" : badge.earnedAt.substring(0, Math.min(10, badge.earnedAt.length()));
+            view.badges.add(new Object[]{badge.title, badge.earned() ? "Earned" : "Locked",
+                    badge.progress + " / " + badge.target, date});
+            if (badge.earned()) { view.earnedBadges++; }
+        }
         view.feedback = feedback;
         view.round = render(state.round);
         view.assessment = render(state.assessment);
@@ -47,6 +55,7 @@ public final class StudyPresenter implements StudyOutputBoundary {
     private StudyViewModel.RoundView render(Round round) {
         if (round == null) { return null; }
         StudyViewModel.RoundView view = new StudyViewModel.RoundView();
+        view.level = round.level;
         view.token = round.token();
         view.phase = round.phase;
         view.mode = round.mode;

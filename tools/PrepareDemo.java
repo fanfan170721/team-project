@@ -40,8 +40,10 @@ public final class PrepareDemo {
         try (Application app = open(directory, clock)) {
             AppController controller = app.controller();
             controller.setup("demo_admin", PASSWORD.toCharArray());
+            controller.study().configure(1, 100, false);
             controller.logout();
             controller.register("demo_allen", PASSWORD.toCharArray());
+            controller.study().configure(1, 100, false);
             PersonalVocabularyViewModel.SaveResult due = controller.addPersonalWord(
                     DUE_TERM, TOPIC, "A temporary starting definition.", "", "Synthetic rehearsal fixture");
             require(due.success, "Could not create the due demo word.");
@@ -63,6 +65,7 @@ public final class PrepareDemo {
             completeQuiz(controller);
             controller.logout();
             controller.register("demo_guest", PASSWORD.toCharArray());
+            controller.study().configure(1, 100, false);
         }
 
         // Reopen the real store before declaring the prepared profile usable.

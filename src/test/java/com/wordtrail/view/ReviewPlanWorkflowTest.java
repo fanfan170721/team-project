@@ -62,8 +62,11 @@ class ReviewPlanWorkflowTest {
     void openApplicationWithSavedHistory() throws Exception {
         try (Application setup = openApplication()) {
             setup.controller().setup("admin", PASSWORD.toCharArray());
+            setup.controller().study().configure(1, 100, false);
             setup.controller().register("alice", PASSWORD.toCharArray());
+            setup.controller().study().configure(1, 100, false);
             setup.controller().register("bob", PASSWORD.toCharArray());
+            setup.controller().study().configure(1, 100, false);
         }
 
         VocabularyWord anchor = word("anchor", "alpha anchor", NAMED_TOPIC, PUBLIC_DEFINITION);
