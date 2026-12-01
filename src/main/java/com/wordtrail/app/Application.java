@@ -46,6 +46,11 @@ public final class Application implements AutoCloseable {
     public Application(Path directory) { this(directory, new ResilientDictionaryGateway(), Clock.systemDefaultZone()); }
 
     public Application(Path directory, DictionaryGateway dictionary, Clock clock) {
+        this(directory, dictionary, clock, new com.wordtrail.data.GeminiEssayGateway());
+    }
+
+    public Application(Path directory, DictionaryGateway dictionary, Clock clock,
+                       com.wordtrail.usecase.port.EssayReviewGateway essayGateway) {
         store = new JsonFileStore(directory);
         SessionContext session = new SessionContext();
         CatalogUseCase catalog = new CatalogInteractor(store, store, dictionary, session);
@@ -81,6 +86,9 @@ public final class Application implements AutoCloseable {
         controller.setAudio(new com.wordtrail.adapter.PronunciationController(new PronunciationInteractor(
                 new com.wordtrail.data.DictionaryPronunciationClient(), new com.wordtrail.data.JLayerAudioPlayer()),
                 javax.swing.SwingUtilities::invokeLater));
+        com.wordtrail.adapter.EssayReviewPresenter essayPresenter = new com.wordtrail.adapter.EssayReviewPresenter();
+        controller.setEssay(new com.wordtrail.adapter.EssayReviewController(
+                new EssayReviewInteractor(session, essayGateway, essayPresenter), essayPresenter));
         StudyPresenter studyPresenter = new StudyPresenter();
         controller.setStudy(new StudyController(new StudyInteractor(StudyContent.load(), store, store,
                 session, clock, new Random(), studyPresenter), studyPresenter));

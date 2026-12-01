@@ -24,6 +24,9 @@ PR #17 adds four supporting stories led by Zidong Yuan.
 | US-12 | Start at the level recommended by a new placement. | Adopting a result immediately replaces the unfinished 20-word round and preserves completed learning. |
 | US-13 | Listen to a recorded word in a preferred accent. | Playback starts on request, shows the actual recording's accent, source and license, and stops on cancellation or a change of word. |
 | US-14 | Move or recover one account's learning. | The learner sees both account names, confirms the validated file, receives a recovery copy and signs back in to the restored checkpoint. |
+| US-15 | Choose an initial level and a new-word goal. | Registration begins placement. Learners may set preferences manually or adjust a completed placement result. |
+| US-16 | See practice achievements. | A first round unlocks the starting badge. New rounds advance word milestones and history replays add no credit. |
+| US-17 | Improve an English essay and understand its practice score. | An explicit Gemini request returns spelling and grammar feedback, revision suggestions and four scores. Errors preserve the draft. |
 
 See the [guided-study scenarios](GUIDED_STUDY.md), [pronunciation scenarios](USE_CASES.md#uc-13-recorded-pronunciation)
 and [backup scenarios](USE_CASES.md#uc-14-back-up-and-restore-learning).

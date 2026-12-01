@@ -86,6 +86,12 @@ The second command performs a live dictionary diagnostic without opening the GUI
 or modifying saved data. The packaged JAR includes its JSON and audio libraries and offline
 learning content, so Maven is not required on the machine running the JAR.
 
+## Writing practice
+
+From Home, choose **Write an essay**. Enter your draft and a Gemini API key, then click **Review with Gemini**. The review quotes specific spelling and grammar problems, suggests replacements, explains each change and gives revision advice. Spelling, grammar, clarity and organization contribute up to 25 points each. **Revise my draft** returns to your original text.
+
+The optional service uses `gemini-3.1-flash-lite`. Google lists free-tier text input and output for this model. Your Google project's billing tier and quotas determine the cost. Obtain a key from a free-tier project in [Google AI Studio](https://aistudio.google.com/apikey). The app also accepts `GEMINI_API_KEY` at launch. A typed key and draft stay in the signed-in session and are cleared on logout. Sending a review transmits the draft and the API credential to Google. [Pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) · [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+
 ## Features and stories
 
 | Story | Behavior | Initial implementation lead |
@@ -104,6 +110,9 @@ learning content, so Maven is not required on the machine running the JAR.
 | US-12 | Apply a placement result and immediately replace the active round | Zidong Yuan |
 | US-13 | Hear a recorded word and see the actual accent, source and license | Zidong Yuan |
 | US-14 | Export, validate and restore a learner's records with a recovery copy | Zidong Yuan |
+| US-15 | Choose a starting level and learning goal through placement or manual setup | Zidong Yuan |
+| US-16 | Track first-use and completed-practice achievements | Zidong Yuan |
+| US-17 | Submit an English draft to Gemini for corrections, advice and practice scores | Zidong Yuan |
 
 The first eight stories came from Zidong's baseline. Fuxuan's export flow and
 Xinyu's review-plan flow have individual implementation and review histories.
@@ -131,6 +140,9 @@ preconditions, trigger, success outcome, numbered steps and alternate paths.
 | [UC-12 Reassessment](docs/GUIDED_STUDY.md#uc-12-reassess-and-immediately-start-at-the-recommended-level) | The learner completes placement and adopts the recommendation. The next 20-word round adopts that level immediately. | Leaving without adopting keeps the current round. |
 | [UC-13 Recorded pronunciation](docs/USE_CASES.md#uc-13-recorded-pronunciation) | The learner selects a word and clicks **Listen**. Playback identifies the actual recording, source and license. | **Stop** or switching words cancels the request. An unavailable recording leaves study usable. |
 | [UC-14 Backup and restore](docs/USE_CASES.md#uc-14-back-up-and-restore-learning) | A signed-in learner exports a checkpoint, validates it for a destination account and confirms restore. A recovery copy is saved before replacement and sign-out. | Cancelling, changing the file or a failed recovery write leaves the destination's records intact. |
+| [UC-15 Initial learning setup](docs/USE_CASES.md#uc-15-choose-a-starting-level-and-goal) | New learners take placement or set a level and goal manually. | Resume unfinished placement after signing in. |
+| [UC-16 Achievements](docs/USE_CASES.md#uc-16-track-guided-practice-achievements) | View round and practice milestones. | Replaying a round adds no badge credit. |
+| [UC-17 Essay feedback](docs/USE_CASES.md#uc-17-review-an-english-essay) | Submit a draft for corrections, revision suggestions and a score out of 100. | Missing keys and quota limits preserve the draft. |
 
 ## Minimum viable product
 
@@ -237,7 +249,9 @@ request, output and thread boundaries.
 
 ## Validation
 
-The December 1, 2026 Windows build passed **198 JUnit tests**, including the study-home, one-click and keyboard workflows at 934×660 and 1080×780. Entity and Use Case line coverage was **967/967 (100%)**. The packaged app passed the three integrated MVP checks, and the native Windows launcher opened the Swing window using the same JAR and an existing Java profile.
+The December 1 learning-profile and writing build passed **206 JUnit tests** and covered **1,054/1,054 Entity and Use Case lines**. The Gemini adapter was tested against a local HTTP service using its published response format.
+
+The December 1, 2026 desktop-navigation build passed **198 JUnit tests**, including the study-home, one-click and keyboard workflows at 934×660 and 1080×780. Entity and Use Case line coverage was **967/967 (100%)**. The packaged app passed the three integrated MVP checks, and the native Windows launcher opened the Swing window using the same JAR and an existing Java profile.
 
 The November 29, 2026 Windows/JDK 11 clean build of PR #17 passed **196 JUnit tests**
 with zero failures, errors or skips. JaCoCo measured **967/967 executable Entity

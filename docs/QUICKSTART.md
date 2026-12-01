@@ -119,6 +119,12 @@ The home cards open the mistake notebook, round history, review plan, word bank,
    choices and select the correct answer. You can add new topics. Online
    lookup can fill a definition, which remains editable before saving.
 
+## Writing an essay
+
+1. From **Home**, click **Write an essay**. Type or paste an English draft (up to 12,000 characters).
+2. Enter your own Gemini Developer API key or supply `GEMINI_API_KEY` before launching. Choose a free-tier project in [Google AI Studio](https://aistudio.google.com/apikey) to use its free quota.
+3. Click **Review with Gemini**. Read the four scores, corrections and suggestions, then choose **Revise my draft** to edit the original. A quota or network error keeps your text available for another attempt. To keep a copy beyond logout or closing the app, copy your draft or feedback before leaving.
+
 ## Data and APIs
 
 For the command-line JAR and source launcher, data is stored in `.wordtrail/wordtrail.json` under the working

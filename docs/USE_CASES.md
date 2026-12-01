@@ -296,3 +296,34 @@ those records and signs the learner out. Other learners keep their data.
   signed in with their previous records. Fix the storage problem and validate again.
 - **4a.** To undo a completed restore, validate the saved recovery archive and confirm
   it through the same workflow. Credentials, permissions and other accounts are preserved.
+
+## UC-15 Choose a starting level and goal
+
+**Actor and trigger.** After a learner registers, the application opens the first placement question.
+
+1. Answer the 20 questions or choose **Choose my own level and goal**.
+2. After a completed placement, review the recommended level and change it if desired.
+3. Select a level from 1 to 15 and a positive new-word target, then finish setup. Home displays the saved level and goal.
+
+**Alternatives.** Signing out mid-test preserves the exact next question. Existing accounts can change these preferences from Home. A level change that replaces an unfinished round requires confirmation. Completed progress is retained.
+
+## UC-16 Track guided practice achievements
+
+**Actor and trigger.** A signed-in learner starts or finishes a new 20-word round, then opens **Achievements** from Home.
+
+1. Starting the first guided round unlocks the first-use badge.
+2. Finishing new rounds adds 20 practice words per round. The six practice milestones are 100, 200, 500, 1,000, 2,000 and 3,000 words.
+3. The achievements screen displays earned and locked badges, progress and available dates.
+
+**Alternatives.** Placement, unfinished rounds and replaying history add no completed practice words. Earlier profiles can display an earned first-use badge without an exact first-open date.
+
+## UC-17 Review an English essay
+
+**Actor and trigger.** A signed-in learner opens **Write an essay** and chooses **Review with Gemini**. An internet connection and access to the Gemini Developer API are needed for the request.
+
+1. Write a draft and supply a personal Gemini API key in the app or its environment.
+2. The service returns spelling and grammar corrections with quotes from the draft, replacements, explanations and revision suggestions.
+3. The app totals four scores of up to 25 points into a practice score out of 100.
+4. Select **Revise my draft** to return to the original text. The learner controls when to submit another review.
+
+**Alternatives.** Empty or oversized drafts stay local. Missing credentials, exhausted quotas, service errors, incomplete responses and ungrounded corrections produce an error while keeping the draft. A clean draft can receive feedback with no corrections. Logging out clears the session's draft, results and typed key.

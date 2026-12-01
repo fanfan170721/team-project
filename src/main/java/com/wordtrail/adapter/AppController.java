@@ -15,6 +15,9 @@ public final class AppController {
     private final PersonalVocabularyController personal;
     private final ExportResultsController export;
     private StudyController study;
+    private EssayReviewController essay;
+    public EssayReviewController essay() { return essay; }
+    public void setEssay(EssayReviewController value) { essay = value; }
     private BackupController backup;
     private PronunciationController audio;
     public void setBackup(BackupController value) { backup = value; }

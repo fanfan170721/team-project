@@ -198,6 +198,53 @@ class StudyPanelWorkflowTest {
         assertEquals(1, app.controller().study().show().earnedBadges);
     }
 
+    @org.junit.jupiter.api.Test void writingPracticeKeepsTheDraftAndDisplaysSuggestionsOnlyAfterExplicitSubmit() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        app = new Application(directory, term -> { throw new AssertionError("No dictionary."); }, Clock.systemUTC(),
+                (essay, key) -> {
+                    calls.incrementAndGet();
+                    if (calls.get() == 1) { throw new com.wordtrail.usecase.AppException("Quota exhausted."); }
+                    assertEquals("She go to class.", essay);
+                    return new com.wordtrail.entity.EssayReview(24, 19, 22, 20, java.util.List.of(
+                            new com.wordtrail.entity.EssayReview.Correction("Grammar", "She go", "She goes",
+                                    "Use a singular verb.")), java.util.List.of("Explain why she goes to class."));
+                });
+        app.controller().setup("writer", "password123".toCharArray());
+        app.controller().study().configure(1, 100, false);
+        app.controller().logout();
+        panel = edt(() -> { AppPanel root = new AppPanel(app.controller()); root.setSize(934, 660); return root; });
+        edt(() -> {
+            ((JTextField) find("auth.username")).setText("writer");
+            ((JPasswordField) find("auth.password")).setText("password123");
+            return null;
+        });
+        click("auth.submit");
+        click("home.write");
+        assertVisible("essay.draft", "essay.key", "essay.submit");
+        assertEquals(0, calls.get());
+        edt(() -> {
+            ((JTextArea) find("essay.draft")).setText("She go to class.");
+            ((JPasswordField) find("essay.key")).setText("fixture-only");
+            return null;
+        });
+        click("essay.submit");
+        assertTrue(edt(() -> ((JTextArea) find("app.status")).getText()).contains("Quota"));
+        assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
+        click("essay.submit");
+        String report = edt(() -> ((JTextArea) find("essay.feedback")).getText());
+        assertTrue(report.contains("85 / 100"));
+        assertTrue(report.contains("She goes"));
+        assertTrue(report.contains("Explain why"));
+        snapshot("writing-feedback-934");
+        click("essay.revise");
+        assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
+        JTextArea original = edt(() -> (JTextArea) find("essay.draft"));
+        JPasswordField originalKey = edt(() -> (JPasswordField) find("essay.key"));
+        click("account.logout");
+        assertEquals("", edt(original::getText));
+        assertEquals(0, edt(() -> originalKey.getPassword().length));
+    }
+
     private void shortcut(int digit) throws Exception {
         edt(() -> {
             KeyStroke key = KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_0 + digit, 0, true);
