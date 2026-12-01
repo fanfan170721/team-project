@@ -22,6 +22,8 @@ final class HomePanel extends JPanel {
     private final JComboBox<String> choices = new JComboBox<>();
     private final JButton home = Ui.button("nav.home", "Home");
     private final JPanel accountTools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+    private final EssayPanel writing;
+    private final JButton write = Ui.button("home.write", "Write an essay");
     private final StudyPanel study;
     private final StudyDashboard dashboard;
 
@@ -34,6 +36,11 @@ final class HomePanel extends JPanel {
         super(new BorderLayout());
         this.controller = controller;
         this.tasks = tasks;
+        writing = controller.essay() == null ? null : new EssayPanel(controller.essay(), tasks);
+        Runnable signedOut = () -> {
+            if (writing != null) { writing.clear(); }
+            onLogout.run();
+        };
         study = controller.study() == null ? null : new StudyPanel(controller.study(), tasks, controller.audio(), this::showHome);
         dashboard = study == null ? null : new StudyDashboard(this::openStudy,
                 choices::setSelectedItem, controller.backup() != null);
@@ -49,10 +56,11 @@ final class HomePanel extends JPanel {
         if (controller.backup() != null) {
             tools.put("Backup & restore", new BackupPanel(controller.backup(), tasks, () -> {
                 stopAudio();
-                onLogout.run();
+                signedOut.run();
             }));
         }
 
+        if (writing != null) { tools.put("Writing practice", writing); }
         JPanel header = new JPanel(new BorderLayout(16, 0));
         header.setBackground(Ui.SURFACE);
         header.setBorder(BorderFactory.createCompoundBorder(
@@ -89,8 +97,10 @@ final class HomePanel extends JPanel {
         logout.addActionListener(event -> tasks.run("Logging out", () -> {
             controller.logout();
             return true;
-        }, ignored -> onLogout.run()));
+        }, ignored -> signedOut.run()));
         accountTools.setOpaque(false);
+        write.addActionListener(event -> choices.setSelectedItem("Writing practice"));
+        accountTools.add(write);
         accountTools.add(choices);
         accountTools.add(Ui.muted(account.username, 13));
         accountTools.add(logout);
@@ -128,6 +138,7 @@ final class HomePanel extends JPanel {
         body.add(screen, BorderLayout.CENTER);
         home.setVisible(dashboard != null && screen != dashboard && !onboarding);
         choices.setVisible(!onboarding);
+        write.setVisible(screen == dashboard && writing != null);
         accountTools.setVisible(screen != study || onboarding);
         body.revalidate();
         body.repaint();

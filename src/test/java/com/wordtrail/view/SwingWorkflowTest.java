@@ -571,7 +571,7 @@ class SwingWorkflowTest {
     private void assertHomeTabs(boolean admin) throws Exception {
         List<String> expected = new ArrayList<>(List.of("All tools", "Vocabulary", "Flashcards", "Quiz", "Review later", "Progress"));
         if (admin) { expected.add("Admin"); }
-        expected.addAll(List.of("Export results", "Review plan", "Study", "Backup & restore"));
+        expected.addAll(List.of("Export results", "Review plan", "Study", "Backup & restore", "Writing practice"));
         assertEquals(expected, edt(() -> {
             JComboBox<?> menu = component("home.tools", JComboBox.class);
             List<String> options = new ArrayList<>();

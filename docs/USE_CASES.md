@@ -296,3 +296,35 @@ those records and signs the learner out. Other learners keep their data.
   signed in with their previous records. Fix the storage problem and validate again.
 - **4a.** To undo a completed restore, validate the saved recovery archive and confirm
   it through the same workflow. Credentials, permissions and other accounts are preserved.
+
+## UC-15 Choose a starting level and goal
+
+**Actor and trigger.** After a learner registers, the application opens the first placement question.
+
+1. Answer the 20 questions or choose **Choose my own level and goal**.
+2. After a completed placement, review the recommended level and change it if desired.
+3. Select a level from 1 to 15 and a positive new-word target, then finish setup. Home displays the saved level and goal.
+
+**Alternatives.** Signing out mid-test preserves the exact next question. Existing accounts can change these preferences from Home. A level change that replaces an unfinished round requires confirmation. Completed progress is retained.
+
+## UC-16 Track guided practice achievements
+
+**Actor and trigger.** A signed-in learner starts or finishes a new 20-word round, then opens **Achievements** from Home.
+
+1. Starting the first guided round unlocks the first-use badge.
+2. Finishing new rounds adds 20 practice words per round. The six practice milestones are 100, 200, 500, 1,000, 2,000 and 3,000 words.
+3. The achievements screen displays earned and locked badges, progress and available dates.
+
+**Alternatives.** Placement, unfinished rounds and replaying history add no completed practice words. Earlier profiles can display an earned first-use badge without an exact first-open date.
+
+## UC-17 Review an English essay
+
+**Actor and trigger.** A signed-in learner opens **Write an essay**. Topic generation and drafting are available offline. Reviewing a draft requires internet access and a Gemini Developer API key.
+
+1. Topic practice opens with a question and a supporting task. **New topic** selects a different question. **Free writing** hides the prompt. The draft stays in place, and switching back restores the current topic.
+2. The learner writes a draft, provides a session key or sets `GEMINI_API_KEY`, and selects **Review with Gemini**. Topic practice sends the question and draft together. Free writing sends the draft alone.
+3. Both modes return spelling and grammar corrections with quoted evidence, replacements, explanations and revision suggestions. In topic practice the service also explains what the draft covers or misses and suggests a revision tied to the question.
+4. Topic practice scores spelling, grammar, clarity, organization and topic relevance out of 20 each. Free writing scores the first four dimensions out of 25 each. Both totals are out of 100.
+5. **Revise my draft** restores the editor with its text, mode and topic.
+
+**Alternatives.** Empty or oversized drafts stay local. Missing credentials, exhausted quotas, incomplete feedback and ungrounded corrections leave the draft and topic available for revision. A clean draft can receive feedback with no corrections. Signing out clears the draft, topic, results and typed key.
