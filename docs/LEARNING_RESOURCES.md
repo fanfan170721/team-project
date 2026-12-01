@@ -6,7 +6,7 @@ It preserves the existing UC-09 CSV-export and UC-10 review-plan implementations
 ## Recorded pronunciation
 
 Choose **Listen** in Vocabulary, Review later, Flashcards, a guided question or
-Study → Word bank. Select a US/UK preference; the status shows the actual accent,
+Home → Word bank. Select a US/UK preference; the status shows the actual accent,
 source and license returned by the provider. A different available accent is
 labelled honestly. **Stop**, changing words/tabs, signing out and closing the app
 cancel playback and stale status callbacks. Nothing plays automatically.
@@ -26,7 +26,7 @@ adapted from the team's Java reference.
 
 ## Expanded English bank
 
-Study → **Word bank** searches 1,128 distinct English words and their definitions.
+Home → **Word bank** searches 1,128 distinct English words and their definitions.
 All 60 legacy IDs and meanings are preserved. Additional vocabulary follows the
 original Python project's selection across 15 levels. The original proper-name
 entry `erika` is excluded. The larger bank is available offline in the JAR;
@@ -55,7 +55,7 @@ python tools/import_english_content.py tools/english-word-selection.json /path/t
 UC-14: As a signed-in learner, I want to move my learning data to another computer
 and recover an earlier checkpoint.
 
-1. Open **Backup & restore → Export learning backup** and choose a new JSON filename.
+1. From Home, open **Backup & restore → Export learning backup** and choose a new JSON filename.
 2. On the destination computer, create or sign into the intended account.
 3. Choose **Choose and validate backup**. Inspect the source owner and destination
    account. The source username is informational and never determines account access.

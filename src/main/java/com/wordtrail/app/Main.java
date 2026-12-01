@@ -56,6 +56,7 @@ public final class Main {
             try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); }
             catch (Exception ex) { Logger.getLogger(Main.class.getName()).log(Level.FINE, "Using default Swing look and feel", ex); }
             JFrame frame = new JFrame("WordTrail — Vocabulary Learning");
+            frame.setIconImage(new javax.swing.ImageIcon(Main.class.getResource("/icons/learning.png")).getImage());
             AppPanel panel = new AppPanel(application.controller());
             frame.setContentPane(panel);
             frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);

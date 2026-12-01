@@ -2,6 +2,16 @@
 
 ## Run the application
 
+### Windows desktop
+
+1. Download `WordTrail-Windows-x64` from a successful [build](https://github.com/fanfan170721/team-project/actions/workflows/ci.yml) and extract the whole ZIP.
+2. Open **WordTrail.exe**. Keep the EXE, `app`, `runtime` and supporting files together. The downloadable version stores accounts and progress in `%LOCALAPPDATA%\WordTrail\profile`.
+3. Sign in and click **Start studying**. Your next visit shows **Continue studying** if a round is in progress.
+
+For an existing WordTrail profile, close its other window and launch the EXE with `--data-dir` followed by that profile folder. A Windows shortcut can keep this argument for future launches.
+
+### Build from source
+
 The project uses Java 11, Maven and Java Swing. CI checks JDK 11 and 17. Install JDK 11 or later and
 Maven 3.9 or later before using the command-line build. From the project root, run:
 
@@ -14,7 +24,7 @@ In IntelliJ IDEA, open `pom.xml`, wait for Maven import, select JDK 11 or later,
 and run `src/main/java/com/wordtrail/app/Main.java`. Keep the working directory
 set to the project root.
 
-On Windows, double-click `run.cmd` in the project root, or run this in PowerShell:
+In a Windows source checkout, double-click `run.cmd` in the project root, or run this in PowerShell:
 
 ```powershell
 .\run.ps1
@@ -61,11 +71,23 @@ See [HANDOFF.md](HANDOFF.md) for current contribution and merge status.
 The first launch asks you to create an administrator. Usernames contain 3–30
 English letters, digits or underscores; passwords contain 8–128 characters.
 Usernames are case-insensitive. No default username or password is provided.
-Setup signs in the new administrator. To create a learner, log out and change
-**Action** to **Register a learner account**. Administrators can also use all
+Setup signs in the new administrator. To create a learner, log out and click
+**Register a learner account**. Administrators can also use all
 learning features.
 
+To build the self-contained Windows folder from the verified JAR, use JDK 17 or later on Windows from the project root:
+
+```sh
+java tools/PackageWindows.java target/wordtrail.jar target/windows
+```
+
+The output is `target/windows/WordTrail/WordTrail.exe`. For a local installation that should always open an existing Java profile, pass that profile directory as the optional third argument. Use a fresh output directory for each build.
+
 ## Use the screens
+
+The home card starts or resumes a 20-word round. The overview lets you mark words you already know. Choose **Learn these words**, then **Next word** until **Start quiz** appears. Click a definition once or press **1–4** to answer. Press **0** for an unknown word. Choose **Listen** when you want to hear a recording.
+
+The home cards open the mistake notebook, round history, review plan, word bank, new-word goal and backups. Use **All tools** to open the following screens.
 
 1. **Vocabulary:** Select a topic or search for a word or meaning. Selecting a
    table row shows its definition and example. **Save for review later** adds it
@@ -99,7 +121,7 @@ learning features.
 
 ## Data and APIs
 
-By default, data is stored in `.wordtrail/wordtrail.json` under the working
+For the command-line JAR and source launcher, data is stored in `.wordtrail/wordtrail.json` under the working
 directory. Close the application before copying this file as a backup. Do not
 commit personal account data; `.gitignore` excludes its directory. To use a
 separate demonstration environment, run:

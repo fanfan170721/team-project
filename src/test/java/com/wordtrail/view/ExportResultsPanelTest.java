@@ -33,7 +33,7 @@ import javax.swing.AbstractButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
+import javax.swing.JComboBox;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
@@ -346,11 +346,10 @@ class ExportResultsPanelTest {
 
     private void selectExportTab(HomePanel home) throws Exception {
         edt(() -> {
-            JTabbedPane tabs = (JTabbedPane) find(home, "home.tabs");
-            int index = tabs.indexOfTab("Export results");
-            assertTrue(index >= 0, "Export results tab is missing");
-            assertTrue(tabs.getComponentAt(index) instanceof ExportResultsPanel);
-            tabs.setSelectedIndex(index);
+            JComboBox<?> menu = (JComboBox<?>) find(home, "home.tools");
+            menu.setSelectedItem("Export results");
+            assertEquals("Export results", menu.getSelectedItem());
+            assertNotNull(find(home, "export.choose"));
             return null;
         });
     }

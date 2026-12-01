@@ -61,3 +61,22 @@ jobs:
             target/package-check/result.txt
             target/package-check/verification.properties
           if-no-files-found: error
+
+      - name: Build and check the Windows desktop app
+        if: matrix.os == 'windows-latest' && matrix.java == '17'
+        shell: pwsh
+        run: |
+          java tools/PackageWindows.java target/wordtrail.jar target/windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $launcher = (Resolve-Path 'target/windows/WordTrail/WordTrail.exe').Path
+          $help = Start-Process -FilePath $launcher -ArgumentList '--help' -WindowStyle Hidden -PassThru -Wait
+          if ($help.ExitCode -ne 0) { throw "Packaged launcher help failed with exit code $($help.ExitCode)." }
+          $invalid = Start-Process -FilePath $launcher -ArgumentList '--invalid-argument' -WindowStyle Hidden -PassThru -Wait
+          if ($invalid.ExitCode -ne 2) { throw "Packaged launcher did not report the invalid argument." }
+      - name: Save Windows desktop app
+        if: matrix.os == 'windows-latest' && matrix.java == '17'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordTrail-Windows-x64
+          path: target/windows/WordTrail/
+          if-no-files-found: error

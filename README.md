@@ -48,14 +48,18 @@ For the demonstration, see the [demo guide](docs/DEMO_PREPARATION.md) and
 
 ## Run
 
-Install a **JDK 11 or later** and **Maven 3.9 or later**, then run from the project root:
+**Windows desktop.** Open a successful [WordTrail Actions run](https://github.com/fanfan170721/team-project/actions/workflows/ci.yml), download the `WordTrail-Windows-x64` artifact, extract the whole ZIP and double-click **WordTrail.exe**. The folder contains the app and its Java runtime.
+
+After signing in, click the large **Start studying** card. **Continue studying** reopens your saved round. Choose a definition or press **1–4** to answer, or **0** for **I don't know**. **Home** returns to your study home. The team's personal vocabulary, CSV export and review plan are available in **All tools**.
+
+**Build from source.** Install a JDK 11 or later and Maven 3.9 or later, then run from the project root:
 
 ```sh
 mvn verify
 java -jar target/wordtrail.jar
 ```
 
-On Windows, double-click `run.cmd`, or run `.\run.ps1`. The launcher uses the
+When working from a source checkout on Windows, double-click `run.cmd`, or run `.\run.ps1`. The launcher uses the
 project directory for saved data and rebuilds when source files have changed.
 Use `.\run.ps1 -Build` to force a complete build, or `.\run.ps1 -Check` to check
 the packaged entry point without opening a window or accessing the internet.
@@ -101,7 +105,7 @@ learning content, so Maven is not required on the machine running the JAR.
 
 The first eight stories came from Zidong's baseline. Fuxuan's export flow and
 Xinyu's review-plan flow have individual implementation and review histories.
-US-11 through US-14 are supporting extensions in this PR.
+US-11 through US-14 were added in PR #17.
 [Acceptance criteria](docs/USER_STORIES.md) · [Course delivery checklist](docs/DELIVERY_CHECKLIST.md)
 
 The personal-vocabulary extension adds **Add my word** and **Edit my definition**
@@ -188,7 +192,7 @@ the [use-case specification](docs/USE_CASES.md) describes observable behavior.
   section, a learner starts with fresh guided progress. Saved rounds keep their
   original questions and all 60 legacy curriculum IDs and meanings still resolve.
 - **Offline content.** The original catalog has 16 sample words and 16 quiz
-  questions across four topics. The **Study → Word bank** curriculum separately
+  questions across four topics. The **Home → Word bank** curriculum separately
   contains 1,128 distinct English words across 15 levels. Both ship in the JAR.
 - **File safety and portability.** A process lock protects the profile directory.
   Profile updates use a temporary snapshot and atomic replacement where supported.
@@ -231,6 +235,8 @@ request, output and thread boundaries.
 
 ## Validation
 
+The December 1, 2026 Windows build passed **198 JUnit tests**, including the study-home, one-click and keyboard workflows at 934×660 and 1080×780. Entity and Use Case line coverage was **967/967 (100%)**. The packaged app passed the three integrated MVP checks, and the native Windows launcher opened the Swing window using the same JAR and an existing Java profile.
+
 The November 29, 2026 Windows/JDK 11 clean build of PR #17 passed **196 JUnit tests**
 with zero failures, errors or skips. JaCoCo measured **967/967 executable Entity
 and Use Case lines (100%)**. Checkstyle reported **1,259 findings** across the
@@ -256,6 +262,12 @@ headphone playback is a manual check. [PR checks](https://github.com/fanfan17072
 
 These are real Swing component renders from the integration test, with synthetic
 demo accounts and content. Desktop fonts and window decorations vary by OS.
+
+![Study home](docs/images/study-home.png)
+
+![One-click answer choices](docs/images/guided-question-compact.png)
+
+Earlier screenshots of the individual tools follow.
 
 ![Vocabulary](docs/screenshots/01-vocabulary.png)
 ![Flashcards](docs/screenshots/03-flashcards.png)

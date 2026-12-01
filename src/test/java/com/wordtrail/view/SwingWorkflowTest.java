@@ -114,7 +114,7 @@ class SwingWorkflowTest {
         assertEquals(2, edt(() -> component("progress.history", JTable.class).getRowCount()));
         snapshot("06-progress");
         click("account.logout");
-        edt(() -> { component("auth.mode", JComboBox.class).setSelectedIndex(1); return null; });
+        edt(() -> { component("auth.mode", JButton.class).doClick(0); return null; });
         authenticate("learner", true);
         assertHomeTabs(false);
         tab(3);
@@ -141,7 +141,7 @@ class SwingWorkflowTest {
 
     @Test void personalEditingReviewCountsSortingAndQuizWorkForLearnersAndPersist() throws Exception {
         authenticate("admin", true); click("account.logout");
-        edt(() -> { component("auth.mode", JComboBox.class).setSelectedIndex(1); return null; });
+        edt(() -> { component("auth.mode", JButton.class).doClick(0); return null; });
         authenticate("alice", true);
         click("library.add");
         text("library.editor.term", "serendipity"); text("library.editor.topic", "My words");
@@ -559,39 +559,30 @@ class SwingWorkflowTest {
         text("auth.username", username); text("auth.password", "password123");
         if (creating) { text("auth.confirm", "password123"); }
         click("auth.submit");
-        assertNotNull(edt(() -> component("home.tabs", JTabbedPane.class)), status());
+        assertNotNull(edt(() -> component("home.start", JButton.class)), status());
+        openTool("Vocabulary");
     }
 
-    /** Existing tabs keep their positions; both added workflows follow the optional Admin tab. */
     private void assertHomeTabs(boolean admin) throws Exception {
-        List<String> expected = new ArrayList<>(List.of("Vocabulary", "Flashcards", "Quiz", "Review later", "Progress"));
+        List<String> expected = new ArrayList<>(List.of("All tools", "Vocabulary", "Flashcards", "Quiz", "Review later", "Progress"));
         if (admin) { expected.add("Admin"); }
-        expected.add("Export results");
-        expected.add("Review plan");
-        expected.add("Study");
-        expected.add("Backup & restore");
-        assertEquals(expected, tabTitles());
-        edt(() -> {
-            JTabbedPane tabs = component("home.tabs", JTabbedPane.class);
-            assertEquals(admin ? 5 : -1, tabs.indexOfTab("Admin"));
-            assertTrue(tabs.indexOfTab("Export results") > tabs.indexOfTab("Progress"));
-            return null;
-        });
+        expected.addAll(List.of("Export results", "Review plan", "Study", "Backup & restore"));
+        assertEquals(expected, edt(() -> {
+            JComboBox<?> menu = component("home.tools", JComboBox.class);
+            List<String> options = new ArrayList<>();
+            for (int i = 0; i < menu.getItemCount(); i++) { options.add(menu.getItemAt(i).toString()); }
+            return options;
+        }));
+    }
+
+    private void openTool(String title) throws Exception {
+        edt(() -> { component("home.tools", JComboBox.class).setSelectedItem(title); return null; });
+        idle();
     }
 
     private void tab(int index) throws Exception {
-        edt(() -> { component("home.tabs", JTabbedPane.class).setSelectedIndex(index); return null; }); idle();
-    }
-
-    private List<String> tabTitles() throws Exception {
-        return edt(() -> {
-            JTabbedPane tabs = component("home.tabs", JTabbedPane.class);
-            List<String> titles = new ArrayList<>();
-            for (int index = 0; index < tabs.getTabCount(); index++) {
-                titles.add(tabs.getTitleAt(index));
-            }
-            return titles;
-        });
+        String title = edt(() -> component("home.tools", JComboBox.class).getItemAt(index + 1).toString());
+        openTool(title);
     }
 
     private void text(String name, String value) throws Exception {

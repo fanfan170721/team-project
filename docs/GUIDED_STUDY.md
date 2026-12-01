@@ -1,7 +1,7 @@
 # Guided study: restore the complete learning loop
 
-The `Study` tab is the primary route for learning a complete round of 20 words.
-Vocabulary, Flashcards and Quiz remain available for browsing and free practice.
+Click **Start studying** or **Continue studying** on the home screen to open a round of 20 words.
+Open **All tools** for Vocabulary, Flashcards and Quiz.
 This supporting extension is led by Zidong Yuan; it does not replace the existing
 UC-09/UC-10 ownership or claim another member's review.
 
@@ -23,7 +23,7 @@ merely answering some questions.
      unmastered vocabulary near the learner's target level.
   2. The learner reviews the overview and marks words they already know.
   3. The learner studies the remaining meanings, then answers four-choice questions
-     or explicitly chooses **I don't know**.
+     with a single click or the keys **1–4**. Choose **I don't know** or press **0** to record an unknown word.
   4. The system saves every action, including the exact question and option order.
   5. The learner relearns and retests only incorrect/unknown words, using the
      original options, until every remaining word is answered correctly.
@@ -49,7 +49,7 @@ merely answering some questions.
 - **Primary actor:** Signed-in learner.
 - **Preconditions:** The sample curriculum is available; an existing study round
   may be unfinished.
-- **Trigger:** The learner chooses **Retake placement**.
+- **Trigger:** The learner chooses **Check my level** on the home screen.
 - **Success outcome:** Explicitly adopting a completed result opens a fresh
   20-word round immediately while preserving completed learning and the goal.
 - **Main success scenario:**
@@ -92,7 +92,7 @@ under [Validation in the README](../README.md#validation).
   edits, immediate reassessment replacement and preserved corrupt files.
 - Real Swing workflows complete learning, unknown-word retry, reopen, CSV export
   and placement adoption at 934×660 and 1080×780. Text viewport sizes and visible
-  controls are checked. The screenshots below use ordinary curriculum words.
+  controls are checked. The current screenshots below use ordinary curriculum words.
 - Native desktop acceptance remains a peer-review step. Remaining product gaps
   are tracked in [the reference audit](REFERENCE_PARITY_AUDIT.md).
 
@@ -102,14 +102,11 @@ under [Validation in the README](../README.md#validation).
 
 ## Try the preview
 
-Use a separate checkout of `Emilia/reference-parity`, then:
+For an isolated practice profile, run from a source checkout:
 
 ```text
 mvn verify
 java -jar target/wordtrail.jar --data-dir .wordtrail/guided-preview
 ```
 
-Create a test account and open **Study**. Keep existing personal profiles separate
-until the PR is reviewed. PR #17 consolidates the earlier UI previews (#15/#16)
-and guided study into one review against `main`. Their commits and feedback remain
-in the repository history. This is not yet the published main version.
+Create a test account and select **Start studying** on the home screen. PR #17 merged the original guided-study implementation. The home screen uses the same learning records and use cases.
