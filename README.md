@@ -88,9 +88,11 @@ learning content, so Maven is not required on the machine running the JAR.
 
 ## Writing practice
 
-From Home, choose **Write an essay**. Enter your draft and a Gemini API key, then click **Review with Gemini**. The review quotes specific spelling and grammar problems, suggests replacements, explains each change and gives revision advice. Spelling, grammar, clarity and organization contribute up to 25 points each. **Revise my draft** returns to your original text.
+From Home, choose **Write an essay**. **Topic practice** opens with a question and a writing task. Choose **New topic** for a different question or **Free writing** to write about anything. Opening the page and changing topics work offline. The draft stays in the editor when you change topics or modes. Switching back to topic practice restores the assigned prompt.
 
-The optional service uses `gemini-3.1-flash-lite`. Google lists free-tier text input and output for this model. Your Google project's billing tier and quotas determine the cost. Obtain a key from a free-tier project in [Google AI Studio](https://aistudio.google.com/apikey). The app also accepts `GEMINI_API_KEY` at launch. A typed key and draft stay in the signed-in session and are cleared on logout. Sending a review transmits the draft and the API credential to Google. [Pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) · [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+Enter your draft and a Gemini API key, then select **Review with Gemini**. In topic practice, spelling, grammar, clarity, organization and topic relevance each earn up to 20 points. The review shows how the draft addresses the prompt and suggests a concrete way to develop the response. Free writing keeps the four language and writing dimensions at 25 points each. Both modes include corrections, explanations and a total out of 100. **Revise my draft** reopens the original draft in the same mode.
+
+The optional service uses `gemini-3.1-flash-lite`. Google lists free-tier text input and output for this model. Your Google project's billing tier and quotas determine the cost. Obtain a key from a free-tier project in [Google AI Studio](https://aistudio.google.com/apikey). The app also accepts `GEMINI_API_KEY` at launch. The typed key, draft and current topic are cleared on logout. Selecting **Review with Gemini** sends the draft and API credential to Google. Topic practice also sends the question displayed above the draft. [Pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) · [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
 
 ## Features and stories
 
@@ -112,7 +114,7 @@ The optional service uses `gemini-3.1-flash-lite`. Google lists free-tier text i
 | US-14 | Export, validate and restore a learner's records with a recovery copy | Zidong Yuan |
 | US-15 | Choose a starting level and learning goal through placement or manual setup | Zidong Yuan |
 | US-16 | Track first-use and completed-practice achievements | Zidong Yuan |
-| US-17 | Submit an English draft to Gemini for corrections, advice and practice scores | Zidong Yuan |
+| US-17 | Write to a generated topic or freely and use Gemini feedback to revise | Zidong Yuan |
 
 The first eight stories came from Zidong's baseline. Fuxuan's export flow and
 Xinyu's review-plan flow have individual implementation and review histories.
@@ -142,7 +144,7 @@ preconditions, trigger, success outcome, numbered steps and alternate paths.
 | [UC-14 Backup and restore](docs/USE_CASES.md#uc-14-back-up-and-restore-learning) | A signed-in learner exports a checkpoint, validates it for a destination account and confirms restore. A recovery copy is saved before replacement and sign-out. | Cancelling, changing the file or a failed recovery write leaves the destination's records intact. |
 | [UC-15 Initial learning setup](docs/USE_CASES.md#uc-15-choose-a-starting-level-and-goal) | New learners take placement or set a level and goal manually. | Resume unfinished placement after signing in. |
 | [UC-16 Achievements](docs/USE_CASES.md#uc-16-track-guided-practice-achievements) | View round and practice milestones. | Replaying a round adds no badge credit. |
-| [UC-17 Essay feedback](docs/USE_CASES.md#uc-17-review-an-english-essay) | Submit a draft for corrections, revision suggestions and a score out of 100. | Missing keys and quota limits preserve the draft. |
+| [UC-17 Essay feedback](docs/USE_CASES.md#uc-17-review-an-english-essay) | Review a draft against its assigned topic or the free-writing rubric for a score out of 100. | Switching modes and service errors preserve the draft. |
 
 ## Minimum viable product
 
@@ -249,7 +251,7 @@ request, output and thread boundaries.
 
 ## Validation
 
-The December 1 learning-profile and writing build passed **206 JUnit tests** and covered **1,054/1,054 Entity and Use Case lines**. The Gemini adapter was tested against a local HTTP service using its published response format.
+The December 1 topic-writing build passed **210 JUnit tests** and covered **1,085/1,085 Entity and Use Case lines**. Swing tests cover automatic prompts, changing topics, switching modes and revising a draft. A local HTTP service verified both Gemini request formats, scoring limits and error handling.
 
 The December 1, 2026 desktop-navigation build passed **198 JUnit tests**, including the study-home, one-click and keyboard workflows at 934×660 and 1080×780. Entity and Use Case line coverage was **967/967 (100%)**. The packaged app passed the three integrated MVP checks, and the native Windows launcher opened the Swing window using the same JAR and an existing Java profile.
 

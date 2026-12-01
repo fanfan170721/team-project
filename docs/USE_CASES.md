@@ -319,11 +319,12 @@ those records and signs the learner out. Other learners keep their data.
 
 ## UC-17 Review an English essay
 
-**Actor and trigger.** A signed-in learner opens **Write an essay** and chooses **Review with Gemini**. An internet connection and access to the Gemini Developer API are needed for the request.
+**Actor and trigger.** A signed-in learner opens **Write an essay**. Topic generation and drafting are available offline. Reviewing a draft requires internet access and a Gemini Developer API key.
 
-1. Write a draft and supply a personal Gemini API key in the app or its environment.
-2. The service returns spelling and grammar corrections with quotes from the draft, replacements, explanations and revision suggestions.
-3. The app totals four scores of up to 25 points into a practice score out of 100.
-4. Select **Revise my draft** to return to the original text. The learner controls when to submit another review.
+1. Topic practice opens with a question and a supporting task. **New topic** selects a different question. **Free writing** hides the prompt. The draft stays in place, and switching back restores the current topic.
+2. The learner writes a draft, provides a session key or sets `GEMINI_API_KEY`, and selects **Review with Gemini**. Topic practice sends the question and draft together. Free writing sends the draft alone.
+3. Both modes return spelling and grammar corrections with quoted evidence, replacements, explanations and revision suggestions. In topic practice the service also explains what the draft covers or misses and suggests a revision tied to the question.
+4. Topic practice scores spelling, grammar, clarity, organization and topic relevance out of 20 each. Free writing scores the first four dimensions out of 25 each. Both totals are out of 100.
+5. **Revise my draft** restores the editor with its text, mode and topic.
 
-**Alternatives.** Empty or oversized drafts stay local. Missing credentials, exhausted quotas, service errors, incomplete responses and ungrounded corrections produce an error while keeping the draft. A clean draft can receive feedback with no corrections. Logging out clears the session's draft, results and typed key.
+**Alternatives.** Empty or oversized drafts stay local. Missing credentials, exhausted quotas, incomplete feedback and ungrounded corrections leave the draft and topic available for revision. A clean draft can receive feedback with no corrections. Signing out clears the draft, topic, results and typed key.

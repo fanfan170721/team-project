@@ -70,6 +70,66 @@ class GeminiEssayGatewayTest {
         assertEquals("environment-fixture", header.get());
     }
 
+    private JSONObject guidedResult() {
+        JSONObject feedback = result();
+        feedback.put("scores", new JSONObject().put("spelling", 17).put("grammar", 18)
+                .put("clarity", 19).put("organization", 16));
+        return feedback.put("topicFeedback", new JSONObject().put("score", 0)
+                .put("assessment", "The letter never addresses library hours.")
+                .put("advice", "Explain how a reader with an evening shift would use the library."));
+    }
+
+    @Test void sendsTheExactTopicAndGradesRelevanceIndependentlyOfLanguage() {
+        String topic = "Should the library stay open later?";
+        String draft = "I recieve a letter.";
+        response = envelope(guidedResult());
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> "fixture");
+        EssayReview review = gateway.analyze(draft, topic, null);
+        assertEquals(70, review.total());
+        assertEquals(0, review.topicFeedback.score);
+        assertEquals(topic, review.topicFeedback.topic);
+        assertTrue(review.topicFeedback.advice.contains("evening shift"));
+        JSONObject payload = submitted.get();
+        String prompt = payload.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
+                .getJSONObject(0).getString("text");
+        assertEquals(topic, new JSONObject(prompt).getString("topic"));
+        assertEquals(draft, new JSONObject(prompt).getString("draft"));
+        JSONObject schema = payload.getJSONObject("generationConfig").getJSONObject("responseJsonSchema");
+        JSONObject fields = schema.getJSONObject("properties");
+        assertTrue(schema.getJSONArray("required").toList().contains("topicFeedback"));
+        assertTrue(fields.getJSONObject("topicFeedback").getJSONArray("required").toList().contains("advice"));
+        assertEquals(20, fields.getJSONObject("scores").getJSONObject("properties")
+                .getJSONObject("grammar").getInt("maximum"));
+        response = envelope(result());
+        assertEquals(85, gateway.analyze(draft, null, null).total());
+        JSONObject freeFields = submitted.get().getJSONObject("generationConfig").getJSONObject("responseJsonSchema")
+                .getJSONObject("properties");
+        assertFalse(freeFields.has("topicFeedback"));
+        assertEquals(25, freeFields.getJSONObject("scores").getJSONObject("properties")
+                .getJSONObject("grammar").getInt("maximum"));
+    }
+
+    @Test void rejectsMissingRelevanceInvalidGuidedScoresAndSpuriousFreeWritingGrades() {
+        String topic = "Should libraries stay open later?";
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> "fixture");
+        response = envelope(result());
+        assertThrows(AppException.class, () -> gateway.analyze("Draft", topic, null));
+        JSONObject missingAdvice = guidedResult();
+        missingAdvice.getJSONObject("topicFeedback").remove("advice");
+        response = envelope(missingAdvice);
+        assertThrows(AppException.class, () -> gateway.analyze("Draft", topic, null));
+        JSONObject over = guidedResult();
+        over.getJSONObject("topicFeedback").put("score", 21);
+        response = envelope(over);
+        assertThrows(AppException.class, () -> gateway.analyze("Draft", topic, null));
+        JSONObject fraction = guidedResult();
+        fraction.getJSONObject("topicFeedback").put("score", 13.5);
+        response = envelope(fraction);
+        assertThrows(AppException.class, () -> gateway.analyze("Draft", topic, null));
+        response = envelope(guidedResult());
+        assertThrows(AppException.class, () -> gateway.analyze("Draft", null, null));
+    }
+
     @Test void missingKeysQuotaBlockAndMalformedResponsesLeaveNoScore() {
         response = "{}";
         GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> null);

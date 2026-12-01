@@ -8,10 +8,19 @@ public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
 
     @Override public void present(EssayReview review) {
         StringBuilder text = new StringBuilder();
+        String maximum = "/" + review.pointsPerDimension();
         text.append("Practice score   ").append(review.total()).append(" / 100\n\n")
-                .append("Spelling ").append(review.spelling).append("/25     Grammar ").append(review.grammar)
-                .append("/25     Clarity ").append(review.clarity).append("/25     Organization ")
-                .append(review.organization).append("/25\n\nSpelling and grammar\n\n");
+                .append("Spelling ").append(review.spelling).append(maximum)
+                .append("     Grammar ").append(review.grammar).append(maximum)
+                .append("     Clarity ").append(review.clarity).append(maximum)
+                .append("     Organization ").append(review.organization).append(maximum).append("\n\n");
+        if (review.topicFeedback != null) {
+            EssayReview.TopicFeedback topic = review.topicFeedback;
+            text.append("Topic relevance   ").append(topic.score).append(maximum)
+                    .append("\n").append(topic.topic).append("\n\n").append(topic.assessment)
+                    .append("\nNext revision: ").append(topic.advice).append("\n\n");
+        }
+        text.append("Spelling and grammar\n\n");
         if (review.corrections.isEmpty()) { text.append("No spelling or grammar corrections identified.\n\n"); }
         for (EssayReview.Correction item : review.corrections) {
             text.append(item.kind).append("   “").append(item.original).append("” → ")

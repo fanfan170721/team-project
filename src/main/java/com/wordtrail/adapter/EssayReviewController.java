@@ -11,9 +11,17 @@ public final class EssayReviewController {
         this.presenter = presenter;
     }
 
-    public synchronized String analyze(String essay, char[] sessionKey) {
+    public String newTopic(String previousTopic) {
+        return ControllerCalls.call(() -> input.newTopic(previousTopic));
+    }
+
+    public String analyze(String essay, char[] sessionKey) {
+        return analyze(essay, null, sessionKey);
+    }
+
+    public synchronized String analyze(String essay, String topic, char[] sessionKey) {
         return ControllerCalls.call(() -> {
-            input.analyze(essay, sessionKey);
+            input.analyze(essay, topic, sessionKey);
             return presenter.result();
         });
     }

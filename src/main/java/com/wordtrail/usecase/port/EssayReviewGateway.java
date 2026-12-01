@@ -2,6 +2,12 @@ package com.wordtrail.usecase.port;
 
 import com.wordtrail.entity.EssayReview;
 
+@FunctionalInterface
 public interface EssayReviewGateway {
-    EssayReview analyze(String essay, char[] sessionKey);
+    /** A null topic requests the four-dimension free-writing rubric. */
+    EssayReview analyze(String essay, String topic, char[] sessionKey);
+
+    default EssayReview analyze(String essay, char[] sessionKey) {
+        return analyze(essay, null, sessionKey);
+    }
 }

@@ -200,14 +200,23 @@ class StudyPanelWorkflowTest {
 
     @org.junit.jupiter.api.Test void writingPracticeKeepsTheDraftAndDisplaysSuggestionsOnlyAfterExplicitSubmit() throws Exception {
         java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<String> submittedTopic = new java.util.concurrent.atomic.AtomicReference<>();
         app = new Application(directory, term -> { throw new AssertionError("No dictionary."); }, Clock.systemUTC(),
-                (essay, key) -> {
-                    calls.incrementAndGet();
-                    if (calls.get() == 1) { throw new com.wordtrail.usecase.AppException("Quota exhausted."); }
+                (essay, topic, key) -> {
+                    submittedTopic.set(topic);
+                    if (calls.incrementAndGet() == 1) { throw new com.wordtrail.usecase.AppException("Quota exhausted."); }
                     assertEquals("She go to class.", essay);
-                    return new com.wordtrail.entity.EssayReview(24, 19, 22, 20, java.util.List.of(
+                    java.util.List<com.wordtrail.entity.EssayReview.Correction> corrections = java.util.List.of(
                             new com.wordtrail.entity.EssayReview.Correction("Grammar", "She go", "She goes",
-                                    "Use a singular verb.")), java.util.List.of("Explain why she goes to class."));
+                                    "Use a singular verb."));
+                    java.util.List<String> suggestions = java.util.List.of("Explain why she goes to class.");
+                    if (topic == null) {
+                        return new com.wordtrail.entity.EssayReview(24, 19, 22, 20, corrections, suggestions);
+                    }
+                    return new com.wordtrail.entity.EssayReview(18, 16, 15, 14, corrections, suggestions,
+                            new com.wordtrail.entity.EssayReview.TopicFeedback(topic, 12,
+                                    "The draft does not answer the assigned question.",
+                                    "Connect the classroom example to the question."));
                 });
         app.controller().setup("writer", "password123".toCharArray());
         app.controller().study().configure(1, 100, false);
@@ -220,28 +229,60 @@ class StudyPanelWorkflowTest {
         });
         click("auth.submit");
         click("home.write");
-        assertVisible("essay.draft", "essay.key", "essay.submit");
+        snapshot("writing-topic-934");
+        assertVisible("essay.draft", "essay.key", "essay.submit", "essay.topic", "essay.newTopic");
+        assertTrue(edt(() -> ((JRadioButton) find("essay.topicMode")).isSelected()));
+        JTextArea prompt = edt(() -> (JTextArea) find("essay.topic"));
+        String firstPrompt = edt(prompt::getText);
+        assertFalse(firstPrompt.isBlank());
         assertEquals(0, calls.get());
         edt(() -> {
             ((JTextArea) find("essay.draft")).setText("She go to class.");
             ((JPasswordField) find("essay.key")).setText("fixture-only");
             return null;
         });
+        click("essay.newTopic");
+        String assigned = edt(prompt::getText);
+        assertNotEquals(firstPrompt, assigned);
+        click("essay.freeMode");
+        assertFalse(edt(() -> find("essay.newTopic").isVisible()));
+        click("essay.topicMode");
+        click("nav.home");
+        click("home.write");
+        assertEquals(assigned, edt(prompt::getText));
+        assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
+        assertEquals(0, calls.get(), "Opening, changing mode and generating topics make no API requests.");
         click("essay.submit");
         assertTrue(edt(() -> ((JTextArea) find("app.status")).getText()).contains("Quota"));
+        assertEquals(assigned, submittedTopic.get());
+        assertEquals(assigned, edt(prompt::getText));
         assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
         click("essay.submit");
         String report = edt(() -> ((JTextArea) find("essay.feedback")).getText());
-        assertTrue(report.contains("85 / 100"));
+        assertTrue(report.contains("75 / 100"));
+        assertTrue(report.contains("Topic relevance   12/20"));
+        assertTrue(report.contains(assigned));
+        assertTrue(report.contains("does not answer"));
+        assertTrue(report.contains("Connect the classroom example"));
         assertTrue(report.contains("She goes"));
-        assertTrue(report.contains("Explain why"));
         snapshot("writing-feedback-934");
         click("essay.revise");
+        assertEquals(assigned, edt(prompt::getText));
+        click("essay.freeMode");
+        click("essay.submit");
+        assertNull(submittedTopic.get());
+        String freeReport = edt(() -> ((JTextArea) find("essay.feedback")).getText());
+        assertTrue(freeReport.contains("85 / 100"));
+        assertFalse(freeReport.contains("Topic relevance"));
+        assertFalse(freeReport.contains(assigned));
+        click("essay.revise");
+        assertTrue(edt(() -> ((JRadioButton) find("essay.freeMode")).isSelected()));
         assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
         JTextArea original = edt(() -> (JTextArea) find("essay.draft"));
         JPasswordField originalKey = edt(() -> (JPasswordField) find("essay.key"));
         click("account.logout");
         assertEquals("", edt(original::getText));
+        assertEquals("", edt(prompt::getText));
         assertEquals(0, edt(() -> originalKey.getPassword().length));
     }
 
@@ -285,7 +326,8 @@ class StudyPanelWorkflowTest {
                 assertTrue(bounds.width > 0 && bounds.height > 0, name);
                 for (Container ancestor = control.getParent(); ancestor != null; ancestor = ancestor.getParent()) {
                     Rectangle relative = SwingUtilities.convertRectangle(control, bounds, ancestor);
-                    assertTrue(new Rectangle(0, 0, ancestor.getWidth(), ancestor.getHeight()).contains(relative), name);
+                    assertTrue(new Rectangle(0, 0, ancestor.getWidth(), ancestor.getHeight()).contains(relative),
+                            name + " " + relative + " inside " + ancestor.getClass().getSimpleName() + " " + ancestor.getSize());
                 }
             }
             return null;
