@@ -9,6 +9,8 @@ import java.util.Set;
 
 /** Detached persistence snapshot. Interactors copy it before making a durable transition. */
 public final class StudyState {
+    public boolean onboarding;
+    public String firstRoundAt = "";
     public int level = 1;
     public int goalTarget = 100;
     public int goalBaseline;
@@ -23,6 +25,8 @@ public final class StudyState {
     public StudyState() { }
 
     public StudyState(StudyState source) {
+        onboarding = source.onboarding;
+        firstRoundAt = source.firstRoundAt;
         level = source.level;
         goalTarget = source.goalTarget;
         goalBaseline = source.goalBaseline;
@@ -42,7 +46,9 @@ public final class StudyState {
         public String mode = "STUDY";
         public String completedAt = "";
         public String adopted = "";
-        public int level = 1;
+        public boolean onboarding;
+    public String firstRoundAt = "";
+    public int level = 1;
         public int position;
         public int pass = 1;
         public int firstCorrect;
@@ -61,7 +67,9 @@ public final class StudyState {
             mode = source.mode;
             completedAt = source.completedAt;
             adopted = source.adopted;
-            level = source.level;
+            onboarding = source.onboarding;
+        firstRoundAt = source.firstRoundAt;
+        level = source.level;
             position = source.position;
             pass = source.pass;
             firstCorrect = source.firstCorrect;

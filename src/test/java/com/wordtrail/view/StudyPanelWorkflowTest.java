@@ -49,6 +49,11 @@ class StudyPanelWorkflowTest {
             return null;
         });
         click("auth.submit");
+        if (setup) {
+            assertVisible("study.choice0", "onboarding.manual");
+            click("onboarding.manual");
+            click("study.goal.save");
+        }
         assertVisible("home.start", "home.words", "home.placement", "home.goal");
     }
 
@@ -138,6 +143,8 @@ class StudyPanelWorkflowTest {
         edt(() -> { ((JSpinner) find("study.goal")).setValue(53); return null; });
         click("study.goal.save");
         assertEquals(53, app.controller().study().show().goal);
+        click("home.achievements");
+        assertEquals(7, edt(() -> ((JTable) find("study.badges")).getRowCount()));
         click("nav.home");
         click("home.start");
         String original = app.controller().study().show().round.token;
@@ -150,6 +157,45 @@ class StudyPanelWorkflowTest {
         assertNotEquals(original, app.controller().study().show().round.token);
         assertTrue(app.controller().study().show().summary.contains("Mastered: 20"));
         snapshot("guided-reassessed-" + width);
+    }
+
+    @org.junit.jupiter.api.Test void registrationResumesPlacementAndOffersAnAdjustableGoal() throws Exception {
+        app = new Application(directory, term -> { throw new AssertionError("No network."); }, Clock.systemUTC());
+        panel = edt(() -> { AppPanel root = new AppPanel(app.controller()); root.setSize(934, 660); return root; });
+        edt(() -> {
+            ((JTextField) find("auth.username")).setText("fresh");
+            ((JPasswordField) find("auth.password")).setText("password123");
+            ((JPasswordField) find("auth.confirm")).setText("password123");
+            return null;
+        });
+        click("auth.submit");
+        assertVisible("onboarding.manual", "study.unknown");
+        click("study.unknown");
+        String question = app.controller().study().show().assessment.token;
+        click("account.logout");
+        edt(() -> {
+            ((JTextField) find("auth.username")).setText("fresh");
+            ((JPasswordField) find("auth.password")).setText("password123");
+            return null;
+        });
+        click("auth.submit");
+        assertEquals(question, app.controller().study().show().assessment.token);
+        for (int i = 1; i < 20; i++) { click("study.unknown"); }
+        click("onboarding.next");
+        edt(() -> {
+            ((JSpinner) find("study.level")).setValue(7);
+            ((JSpinner) find("study.goal")).setValue(250);
+            return null;
+        });
+        click("study.goal.save");
+        assertVisible("home.start", "home.achievements");
+        StudyViewModel profile = app.controller().study().show();
+        assertEquals(7, profile.level);
+        assertEquals(250, profile.goal);
+        assertFalse(profile.onboarding);
+        assertEquals(0, profile.earnedBadges);
+        click("home.start");
+        assertEquals(1, app.controller().study().show().earnedBadges);
     }
 
     private void shortcut(int digit) throws Exception {

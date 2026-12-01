@@ -36,5 +36,8 @@ public final class StudyController {
     public StudyViewModel assess() { return run(input::assess); }
     public StudyViewModel adopt(String token) { return run(() -> input.adopt(token)); }
     public StudyViewModel goal(int target) { return run(() -> input.goal(target)); }
+    public StudyViewModel configure(int level, int target, boolean replaceUnfinished) {
+        return run(() -> input.configure(level, target, replaceUnfinished));
+    }
     public StudyViewModel replay(String id) { return run(() -> input.replay(id)); }
 }

@@ -70,3 +70,7 @@ Recorded pronunciation, the 1,128-word English bank across 15 heuristic levels, 
 The Java home, overview, word card and quiz were compared with the running Python reference using disposable profiles. The home uses the reference's book illustration and module artwork, a single start/resume tile, a level card, a two-row module grid and a goal footer. The overview lists the word, meaning, level and known marker. The word card centers the term, shows progress and places the next action at the lower right. In a quiz, one click or keys 1–4 answer the question; 0 records an unknown word.
 
 The screens use the team's existing Java controllers, course use cases and saved progress. The home grid includes the team's review plan and portable backups. Personal vocabulary and CSV export are reachable from **All tools**. The Java app uses English definitions, local sign-in and on-demand recorded audio. The Python reference also offers achievement badges, vocabulary-size onboarding and additional goal types.
+
+## Learning profile and achievements — December 1, 2026
+
+A newly registered account opens a resumable 20-question placement. Learners may choose a level and new-word goal directly or adjust the placement recommendation. Returning profiles open their existing home. Changing the level of an unfinished round requires explicit replacement. The first round earns the first-use badge. Completed new rounds unlock the original practice thresholds of 100, 200, 500, 1,000, 2,000 and 3,000 words. History replays do not increase these totals.

@@ -81,6 +81,10 @@ public final class StudyInteractor implements StudyInputBoundary {
         List<Question> available = new ArrayList<>(catalog);
         Collections.shuffle(available, random);
         if (!assessment) {
+            state.onboarding = false;
+            if (state.firstRoundAt.isEmpty() && state.round == null && state.history.isEmpty()) {
+                state.firstRoundAt = Instant.now(clock).toString();
+            }
             Comparator<Question> distance = Comparator.comparingInt(q -> Math.abs(q.level - state.level));
             Comparator<Question> mastered = Comparator.comparingInt(q -> state.mastered.contains(q.id) ? 1 : 0);
             available.sort(placementRefresh ? distance.thenComparing(mastered) : mastered.thenComparing(distance));
@@ -277,6 +281,36 @@ public final class StudyInteractor implements StudyInputBoundary {
         state.goalTarget = target;
         state.goalBaseline = state.learned;
         save(state, "Goal starts from today's net-new count.");
+    }
+
+    @Override public void configure(int level, int target, boolean replaceUnfinished) {
+        if (level < 1 || level > levels || target < 1 || target > 1000000) {
+            throw new AppException("Select an available level and a goal from 1 to 1000000 new words.");
+        }
+        StudyState state = load();
+        boolean replace = level != state.level && state.round != null && !state.round.phase.equals("COMPLETED");
+        if (replace && !replaceUnfinished) {
+            throw new AppException("Confirm replacing the unfinished round before changing its level.");
+        }
+        if (state.onboarding && state.assessment != null) {
+            if (state.assessment.phase.equals("COMPLETED")) {
+                state.assessment.adopted = "initial-profile";
+            } else {
+                state.assessment = null;
+            }
+        }
+        state.onboarding = false;
+        state.level = level;
+        if (state.goalTarget != target) {
+            state.goalTarget = target;
+            state.goalBaseline = state.learned;
+        }
+        if (replace) {
+            state.round.phase = "SUPERSEDED";
+            state.history.add(new Round(state.round));
+            state.round = create(state, false, true);
+        }
+        save(state, "Study preferences saved.");
     }
 
     @Override public void replay(String id) {

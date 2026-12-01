@@ -105,9 +105,14 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
     @Override
     public synchronized void createUser(User user) {
         if (findUser(user.getUsername()).isPresent()) { throw new AppException("That username is already taken."); }
-        update(next -> next.getJSONArray("users").put(new JSONObject()
-                .put("username", user.getUsername()).put("passwordHash", user.getPasswordHash())
-                .put("role", user.getRole().name())));
+        update(next -> {
+            next.getJSONArray("users").put(new JSONObject().put("username", user.getUsername())
+                    .put("passwordHash", user.getPasswordHash()).put("role", user.getRole().name()));
+            StudyState initial = new StudyState();
+            initial.onboarding = true;
+            if (!next.has("guidedStudy")) { next.put("guidedStudy", new JSONObject()); }
+            next.getJSONObject("guidedStudy").put(user.getUsername(), StudyJson.write(initial));
+        });
     }
 
     @Override

@@ -70,6 +70,8 @@ sample content. Generated builds and local account data are ignored by Git.
 In IntelliJ IDEA, open `pom.xml` as a Maven project, select JDK 11+, and run
 `com.wordtrail.app.Main`. Keep the working directory set to the project root.
 
+New accounts start with a 20-question placement. Choose **Choose my own level and goal** at any time to set a level from 1–15 and a new-word target. You can also finish the placement, adjust its recommendation and set a goal. The home screen lists seven achievements, from starting your first round through 3,000 practice words. History replays do not add practice credit.
+
 The first launch asks you to create an administrator. Choose your own username
 and password; no default credentials are shipped. Log out and select **Register
 a learner account** to create ordinary learner accounts. Usernames are case
@@ -150,7 +152,7 @@ steps and failure scenarios for these flows.
 
 Accounts, the catalog, flashcards, quizzes, progress and JSON persistence support
 the MVP. Guided study, placement, recorded speech and portable backups extend this
-release. Future work includes calibrated placement and achievements.
+release. Future work includes calibrated placement and additional goal types.
 [Reference comparison](docs/REFERENCE_PARITY_AUDIT.md) · [Demo steps](docs/DEMO.md)
 
 ## Domain entities

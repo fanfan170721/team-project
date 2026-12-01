@@ -15,6 +15,8 @@ import javax.swing.JPanel;
 final class HomePanel extends JPanel {
     private static final String TOOLS = "All tools";
     private final AppController controller;
+    private final UiTasks tasks;
+    private boolean onboarding;
     private final JPanel body = new JPanel(new BorderLayout());
     private final Map<String, JPanel> tools = new LinkedHashMap<>();
     private final JComboBox<String> choices = new JComboBox<>();
@@ -31,8 +33,9 @@ final class HomePanel extends JPanel {
               ExportDestinationChooser exportChooser) {
         super(new BorderLayout());
         this.controller = controller;
-        study = controller.study() == null ? null : new StudyPanel(controller.study(), tasks, controller.audio());
-        dashboard = study == null ? null : new StudyDashboard(controller.study(), tasks, this::openStudy,
+        this.tasks = tasks;
+        study = controller.study() == null ? null : new StudyPanel(controller.study(), tasks, controller.audio(), this::showHome);
+        dashboard = study == null ? null : new StudyDashboard(this::openStudy,
                 choices::setSelectedItem, controller.backup() != null);
         tools.put("Vocabulary", new LibraryPanel(controller, tasks, false));
         tools.put("Flashcards", new FlashcardPanel(controller, tasks));
@@ -102,8 +105,15 @@ final class HomePanel extends JPanel {
             return;
         }
         choices.setSelectedItem(TOOLS);
-        display(dashboard);
-        dashboard.refresh();
+        tasks.run("Opening study profile", controller.study()::show, profile -> {
+            onboarding = profile.onboarding;
+            if (onboarding) {
+                openStudy(StudyPanel.Page.PLACEMENT);
+            } else {
+                display(dashboard);
+                dashboard.render(profile);
+            }
+        });
     }
 
     private void openStudy(StudyPanel.Page destination) {
@@ -116,8 +126,9 @@ final class HomePanel extends JPanel {
         stopAudio();
         body.removeAll();
         body.add(screen, BorderLayout.CENTER);
-        home.setVisible(dashboard != null && screen != dashboard);
-        accountTools.setVisible(screen != study);
+        home.setVisible(dashboard != null && screen != dashboard && !onboarding);
+        choices.setVisible(!onboarding);
+        accountTools.setVisible(screen != study || onboarding);
         body.revalidate();
         body.repaint();
     }
