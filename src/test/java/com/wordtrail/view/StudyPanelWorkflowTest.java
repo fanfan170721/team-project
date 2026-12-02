@@ -67,10 +67,21 @@ class StudyPanelWorkflowTest {
         click("home.words");
         edt(() -> {
             JTable words = (JTable) find("bank.table");
-            assertEquals(1128, words.getRowCount());
+            assertEquals(6000, words.getRowCount());
             ((JTextField) find("bank.search")).setText("homeomorphism");
             assertEquals(1, words.getRowCount());
             words.setRowSelectionInterval(0, 0);
+            JTextArea detail = (JTextArea) find("bank.meaning");
+            assertTrue(detail.getText().contains("Source:"));
+            ((JTextField) find("bank.search")).setText("commute");
+            for (int row = 0; row < words.getRowCount(); row++) {
+                if ("commute".equals(words.getValueAt(row, 0))) {
+                    words.setRowSelectionInterval(row, row);
+                    break;
+                }
+            }
+            assertTrue(detail.getText().contains("place of work and home"));
+            assertTrue(detail.getText().contains("Princeton WordNet 3.0 (verb 02061846)"));
             return null;
         });
         snapshot("english-word-bank-" + width);

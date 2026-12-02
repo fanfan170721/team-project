@@ -63,8 +63,12 @@ merely answering some questions.
 - **Extensions:** Incomplete results cannot be adopted. Reapplying the same result
   does not create another round. A failed save preserves the original round.
 
-The expanded bank now has **1,128 English words across 15 learning levels** (see [resources](LEARNING_RESOURCES.md)); the original 60 IDs remain valid. These are not CEFR levels,
-a calibrated vocabulary-size estimate, a complete exam list or a calibrated equivalent of the original Python curriculum. A replacement round can contain previously seen words.
+The bank contains **6,000 English words across 15 learning levels**, with 400 at
+each level. All 1,128 original entries retain their IDs, levels and meanings.
+These project-defined levels give learners a starting point for practice.
+A replacement round can include previously seen words.
+[Dictionary sources and level selection](CONTENT_CREDITS.md#english-curriculum)
+
 Normal new rounds prefer unseen words even when this requires a nearby level.
 
 ## Persistence and architecture

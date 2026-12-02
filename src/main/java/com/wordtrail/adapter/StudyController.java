@@ -20,7 +20,7 @@ public final class StudyController {
 
     public java.util.List<Object[]> curriculum() {
         return ControllerCalls.call(() -> input.curriculum().stream()
-                .map(q -> new Object[]{q.term, q.level, q.definition})
+                .map(q -> new Object[]{q.term, q.level, q.definition, q.source})
                 .collect(java.util.stream.Collectors.toList()));
     }
 

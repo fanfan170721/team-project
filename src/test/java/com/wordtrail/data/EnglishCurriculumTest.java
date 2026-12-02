@@ -6,15 +6,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class EnglishCurriculumTest {
     @Test void bankIsEnglishDiverseAndKeepsEveryLegacyIdentifierAndMeaning() throws Exception {
         List<Question> bank=StudyContent.load();
-        assertEquals(1128,bank.size());
+        assertEquals(6000,bank.size());
         assertEquals(bank.size(),bank.stream().map(q->q.term.toLowerCase()).distinct().count());
         for(int level=1;level<=15;level++) {
             int chosen=level;
-            assertTrue(bank.stream().filter(q->q.level==chosen).count()>=20,"Level "+level);
+            assertEquals(400,bank.stream().filter(q->q.level==chosen).count(),"Level "+level);
         }
         for(Question word:bank) {
             assertFalse(word.definition.matches(".*[\\u3400-\\u9fff].*"));
             assertTrue(word.definition.length()>5);
+            assertFalse(word.source.isBlank());
         }
         try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(
                 getClass().getResourceAsStream("/study-content.csv"),java.nio.charset.StandardCharsets.UTF_8))) {
@@ -27,6 +28,34 @@ class EnglishCurriculumTest {
             assertEquals(60,checked);
         }
     }
+    @Test void preservesEveryOriginalEntryAndExposesTraceableWordNetSenses() throws Exception {
+        List<Question> bank = StudyContent.load();
+        try (java.io.InputStream input = getClass().getResourceAsStream("/english-study-content.json")) {
+            assertNotNull(input);
+            org.json.JSONArray original = new org.json.JSONObject(new String(input.readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("words");
+            assertEquals(1128, original.length());
+            for (int i = 0; i < original.length(); i++) {
+                org.json.JSONObject row = original.getJSONObject(i);
+                Question item = bank.get(i);
+                assertEquals(row.getString("id"), item.id);
+                assertEquals(row.getString("term"), item.term);
+                assertEquals(row.getString("definition"), item.definition);
+                assertEquals(row.getInt("level"), item.level);
+                assertEquals(row.getString("source"), item.source);
+            }
+        }
+        List<Question> additions = bank.subList(1128, bank.size());
+        assertEquals(4872, additions.size());
+        for (Question item : additions) {
+            assertEquals("wordnet30-" + item.term, item.id);
+            assertTrue(item.source.matches("Princeton WordNet 3[.]0 \\((noun|verb|adjective|adverb) [0-9]{8}\\)"), item.id);
+        }
+        Question commute = additions.stream().filter(q -> q.term.equals("commute")).findFirst().orElseThrow();
+        assertEquals("Princeton WordNet 3.0 (verb 02061846)", commute.source);
+        assertTrue(commute.definition.contains("place of work and home"));
+    }
+
     @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory;
     @Test void placementSamplesAllFifteenLevelsAndImmediatelyStartsAtTheAdoptedLevel() throws Exception {
         try(com.wordtrail.app.Application app=new com.wordtrail.app.Application(directory)) {

@@ -2,22 +2,46 @@
 
 ## English curriculum
 
-Vocabulary selection follows the user's Python application (1,080 terms), combined
-with the 60-word Java reference. After term deduplication and excluding the proper
-name `erika`, 1,128 entries remain. Existing Java IDs and meanings are preserved.
+WordTrail ships 6,000 distinct English words, with 400 in each of 15 learning levels.
 
-English dictionary glosses come from
-[ECDICT revision ab22ad36302cafc6349a050e2b60894855208055](https://github.com/skywind3000/ECDICT/tree/ab22ad36302cafc6349a050e2b60894855208055).
+### WordNet expansion
 
-- [Pinned source CSV](https://raw.githubusercontent.com/skywind3000/ECDICT/ab22ad36302cafc6349a050e2b60894855208055/ecdict.csv)
-- CSV SHA-256: `d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc`
-- [ECDICT MIT license](../src/main/resources/licenses/ECDICT-LICENSE.txt), Copyright (c) 2025 Linwei.
-- Some upstream English definitions derive from WordNet; its notice is included as
-  [WordNet license](../src/main/resources/licenses/WORDNET-LICENSE.txt).
-- `tools/english-word-selection.json` retains the original term/level selection.
-- `tools/english-gloss-overrides.json` contains project-authored English glosses.
-- Each runtime row identifies its source. The generator takes one English dictionary
-  sense, rather than claiming complete sense equivalence to the Chinese original.
+**English definitions.** Princeton University's WordNet 3.0 supplies one English
+sense for each of the 4,872 added headwords. WordTrail displays the part of
+speech and synset offset under the definition. For example, `commute` uses the
+verb sense `commute%2:38:00::`, stored at offset `02061846` in `dict/data.verb`.
+[WordNet 3.0 database archive](https://wordnetcode.princeton.edu/3.0/WNdb-3.0.tar.gz) ·
+[Database format](https://wordnet.princeton.edu/documentation/wndb5wn) ·
+[Princeton license](https://wordnet.princeton.edu/license-and-commercial-use) ·
+[Bundled notice](../src/main/resources/licenses/WORDNET-LICENSE.txt)
+
+**Word selection and difficulty.** WordTrail combines the `bnc` and `frq`
+frequency rankings from ECDICT revision `ab22ad36302cafc6349a050e2b60894855208055`.
+Added terms with lower combined ranks fill the earlier available places.
+Levels are project-defined learning groups. Each added row in
+[`english-study-wordnet.json`](../src/main/resources/english-study-wordnet.json)
+records its WordNet sense key and both source ranks.
+[ECDICT field descriptions](https://github.com/skywind3000/ECDICT/blob/ab22ad36302cafc6349a050e2b60894855208055/README.md) ·
+[Pinned source CSV](https://raw.githubusercontent.com/skywind3000/ECDICT/ab22ad36302cafc6349a050e2b60894855208055/ecdict.csv) ·
+[ECDICT MIT license](../src/main/resources/licenses/ECDICT-LICENSE.txt)
+
+| Input used by the importer | SHA-256 |
+| --- | --- |
+| Princeton `WNdb-3.0.tar.gz` | `658b1ba191f5f98c2e9bae3e25c186013158f30ef779f191d2a44e5d25046dc8` |
+| ECDICT `ecdict.csv` | `d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc` |
+
+### Original 1,128 entries
+
+The original Python application supplied a selection of 1,080 terms. Combining
+it with the 60-word Java reference, removing duplicate terms and omitting the
+proper name `erika` yielded 1,128 entries. Of these, 1,016 use English glosses
+from the pinned ECDICT revision above, 52 use project-authored glosses and 60
+retain their Java curriculum definitions. Their IDs, terms, levels and meanings
+are preserved. Some upstream ECDICT English glosses derive from WordNet. Both
+license notices ship with the app.
+[Original selection](../tools/english-word-selection.json) ·
+[Project glosses](../tools/english-gloss-overrides.json) ·
+[Rebuild instructions](LEARNING_RESOURCES.md#expanded-english-bank)
 
 ## Recordings
 
