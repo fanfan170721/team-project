@@ -4,12 +4,14 @@ WordTrail is a Java 11 Swing desktop application for learning English vocabulary
 A learner can save personal meanings, study flashcards, complete quizzes, export
 results and plan the next review. Administrators can add shared words and questions.
 
-[PR #17](https://github.com/fanfan170721/team-project/pull/17) adds guided 20-word
-rounds and placement reassessment, an offline 1,128-word English bank across 15
-levels, on-demand recorded pronunciation and portable learning backups. A saved
-round resumes at the same question. Adopting a new placement immediately replaces
-the unfinished round. [Guided-study walkthrough](docs/GUIDED_STUDY.md) ·
-[Audio, word bank and backup guide](docs/LEARNING_RESOURCES.md)
+The offline English word bank contains **6,000 words**, with **400 at each of 15
+learning levels**. From **Home → Word bank**, select a word to see its definition
+and source. Guided study draws from the same bank for its 20-word rounds and
+placement reassessments. A saved round resumes at the same question. Adopting a
+new placement immediately replaces the unfinished round.
+[Dictionary sources](docs/CONTENT_CREDITS.md#english-curriculum) ·
+[Guided-study walkthrough](docs/GUIDED_STUDY.md) ·
+[Recorded pronunciation and portable backups](docs/LEARNING_RESOURCES.md)
 
 **Domain:** Education / language learning. **Team:** Zidong Yuan
 ([fanfan170721](https://github.com/fanfan170721)), Fuxuan Xu
@@ -209,7 +211,8 @@ the [use-case specification](docs/USE_CASES.md) describes observable behavior.
   original questions and all 60 legacy curriculum IDs and meanings still resolve.
 - **Offline content.** The original catalog has 16 sample words and 16 quiz
   questions across four topics. The **Home → Word bank** curriculum separately
-  contains 1,128 distinct English words across 15 levels. Both ship in the JAR.
+  contains 6,000 distinct English words. This includes the original 1,128 entries
+  and 4,872 additions with definitions from Princeton WordNet 3.0. Both catalogs ship in the JAR.
 - **File safety and portability.** A process lock protects the profile directory.
   Profile updates use a temporary snapshot and atomic replacement where supported.
   **Backup & restore** exports one learner's records to a new file. Restore checks
@@ -250,6 +253,8 @@ The backup screen passes the validated preview back for confirmation. See the
 request, output and thread boundaries.
 
 ## Validation
+
+The expanded word bank passed **211 JUnit tests** with **1,088/1,088 Entity and Use Case lines** covered. The curriculum tests compare all 1,128 original entries, verify 400 words per level, and exercise source lookup in the desktop UI.
 
 The December 1 topic-writing build passed **210 JUnit tests** and covered **1,085/1,085 Entity and Use Case lines**. Swing tests cover automatic prompts, changing topics, switching modes and revising a draft. A local HTTP service verified both Gemini request formats, scoring limits and error handling.
 

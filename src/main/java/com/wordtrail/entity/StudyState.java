@@ -92,8 +92,13 @@ public final class StudyState {
         public final String definition;
         public final int level;
         public final List<String> options;
+        public final String source;
 
         public Question(String id, String term, String definition, int level, List<String> options) {
+            this(id, term, definition, level, options, "");
+        }
+
+        public Question(String id, String term, String definition, int level, List<String> options, String source) {
             if (id.isBlank() || term.isBlank() || definition.isBlank() || level < 1 || level > 15
                     || options.size() != 4 || new LinkedHashSet<>(options).size() != 4
                     || !options.contains(definition)) {
@@ -104,6 +109,7 @@ public final class StudyState {
             this.definition = definition;
             this.level = level;
             this.options = List.copyOf(options);
+            this.source = source;
         }
     }
 }

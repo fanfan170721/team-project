@@ -26,25 +26,32 @@ adapted from the team's Java reference.
 
 ## Expanded English bank
 
-Home → **Word bank** searches 1,128 distinct English words and their definitions.
-All 60 legacy IDs and meanings are preserved. Additional vocabulary follows the
-original Python project's selection across 15 levels. The original proper-name
-entry `erika` is excluded. The larger bank is available offline in the JAR;
-opening it does not add 1,128 words to personal progress.
+From **Home → Word bank**, search by English word or definition. Select a row
+to read the full definition and its source. For example, search `commute` and
+select that exact word to see its verb sense for travelling between home and
+work. The source line shows **Princeton WordNet 3.0 (verb 02061846)**. The
+catalog works offline. Browsing a word leaves personal study progress unchanged.
 
-The original 60-word CSV remains a compatibility fixture. The runtime bank is
-`english-study-content.json`. The generator verifies the pinned ECDICT SHA-256,
-uses an English dictionary sense (not a Chinese translation), and uses explicit
-project gloss overrides for missing/unsuitable entries. This is not an exhaustive
-multi-sense dictionary. Levels remain heuristic learning groups, not CEFR, a
-standardized test, a complete exam list or a vocabulary-size estimate.
+The catalog contains **6,000 distinct headwords, 400 per level**. The original
+1,128 retain their IDs, levels and meanings. An additional 4,872 have one English
+definition each from Princeton WordNet 3.0. ECDICT's two frequency rankings
+place new words into the remaining slots in each level. The 15 levels are
+approximate learning groups created for WordTrail. Placement and guided rounds
+use the same catalog. Existing saved rounds keep their original questions and
+answers until the learner finishes or replaces them.
 
-A 20-question placement samples all 15 levels. Adopting its result still immediately
-replaces unfinished study; saved old rounds keep their exact questions and answers.
-The existing 60-word exhaustion regression uses a deliberately bounded fixture;
-a separate test verifies the full-bank placement and level-15 adoption.
+To reproduce the extension from the repository root, download `ecdict.csv` and
+`WNdb-3.0.tar.gz` from the [pinned dictionary sources](CONTENT_CREDITS.md#wordnet-expansion).
+With Python 3.8 or later, run the following command with the paths to those files.
 
-To regenerate, download the pinned CSV linked in [content credits](CONTENT_CREDITS.md), then:
+```text
+python tools/import_wordnet_extension.py /path/to/ecdict.csv /path/to/WNdb-3.0.tar.gz
+```
+
+The importer verifies both downloads by SHA-256. It reads the checked-in
+`english-study-content.json` and writes the new rows to
+`src/main/resources/english-study-wordnet.json`. To reconstruct the original
+1,128 entries as well, run the original importer before the extension.
 
 ```text
 python tools/import_english_content.py tools/english-word-selection.json /path/to/ecdict.csv
