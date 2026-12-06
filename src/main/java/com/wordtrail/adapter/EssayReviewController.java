@@ -20,9 +20,13 @@ public final class EssayReviewController {
     }
 
     public synchronized String analyze(String essay, String topic, char[] sessionKey) {
+        return review(essay, topic, sessionKey).feedback;
+    }
+
+    public synchronized EssayReviewReport review(String essay, String topic, char[] sessionKey) {
         return ControllerCalls.call(() -> {
             input.analyze(essay, topic, sessionKey);
-            return presenter.result();
+            return presenter.forDraft(essay);
         });
     }
 }

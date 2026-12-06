@@ -286,8 +286,9 @@ class StudyPanelWorkflowTest {
         java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicReference<String> submittedTopic = new java.util.concurrent.atomic.AtomicReference<>();
         app = new Application(directory, term -> { throw new AssertionError("No dictionary."); }, Clock.systemUTC(),
-                (essay, topic, key) -> {
+                (essay, topic, level, key) -> {
                     assertNull(key, "The desktop UI sends no learner credential.");
+                    assertEquals(1, level);
                     submittedTopic.set(topic);
                     if (calls.incrementAndGet() == 1) { throw new com.wordtrail.usecase.AppException("Quota exhausted."); }
                     assertEquals("She go to class.", essay);
@@ -342,7 +343,8 @@ class StudyPanelWorkflowTest {
         assertEquals(assigned, edt(prompt::getText));
         assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
         click("essay.submit");
-        String report = edt(() -> ((JTextArea) find("essay.feedback")).getText());
+        String report = edt(() -> ((ReviewedEssayPane) find("essay.feedback")).getText());
+        assertTrue(report.startsWith("Your submitted draft\nShe go to class."));
         assertTrue(report.contains("75 / 100"));
         assertTrue(report.contains("Topic relevance   12/20"));
         assertTrue(report.contains(assigned));
@@ -355,7 +357,7 @@ class StudyPanelWorkflowTest {
         click("essay.freeMode");
         click("essay.submit");
         assertNull(submittedTopic.get());
-        String freeReport = edt(() -> ((JTextArea) find("essay.feedback")).getText());
+        String freeReport = edt(() -> ((ReviewedEssayPane) find("essay.feedback")).getText());
         assertTrue(freeReport.contains("85 / 100"));
         assertFalse(freeReport.contains("Topic relevance"));
         assertFalse(freeReport.contains(assigned));

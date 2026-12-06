@@ -91,7 +91,7 @@ public final class Application implements AutoCloseable {
                 javax.swing.SwingUtilities::invokeLater));
         com.wordtrail.adapter.EssayReviewPresenter essayPresenter = new com.wordtrail.adapter.EssayReviewPresenter();
         controller.setEssay(new com.wordtrail.adapter.EssayReviewController(
-                new EssayReviewInteractor(session, essayGateway, essayPresenter), essayPresenter));
+                new EssayReviewInteractor(session, store, essayGateway, essayPresenter), essayPresenter));
         StudyPresenter studyPresenter = new StudyPresenter();
         controller.setStudy(new StudyController(new StudyInteractor(curriculum, store, store,
                 session, clock, new Random(), studyPresenter), studyPresenter));

@@ -124,8 +124,9 @@ The home cards open the mistake notebook, round history, review plan, word bank,
 ## Writing an essay
 
 1. Open **Home → Write an essay**. Use the assigned topic, click **New topic**, or choose **Free writing**. You can draft up to 12,000 characters offline.
-2. If you are an invited course participant aged 18 or older in Canada, open the private course build and click **Review with Gemini**. This sends the draft and any assigned topic to Google. Google may use the material to improve its products, and human reviewers may read it. Submit only practice text free of personal, sensitive or confidential details.
-3. Read the four writing scores and suggested corrections. Topic practice adds a fifth score for relevance to the question. Choose **Revise my draft** to continue editing. If the shared quota is exhausted, your draft stays in the editor. Copy any text you want to keep before closing WordTrail or signing out.
+2. If you are an invited course participant aged 18 or older in Canada, open the private course build and click **Review with Gemini**. This sends the draft, your current WordTrail level and any assigned topic to Google. Your account name stays on your device. Google may use the material to improve its products, and human reviewers may read it. Submit practice text free of personal, sensitive or confidential details.
+3. Read your original draft at the top. Red wavy underlines mark spelling and grammar errors. For suggested revisions, start with yellow (high priority), then green (medium) and blue (low). The notes below explain changes and include whole-essay advice. Feedback at lower levels focuses on the basics. Higher levels expect more precise and developed writing.
+4. Check the four writing scores. Topic practice adds a fifth score for relevance. Select **Revise my draft** to edit your original text. If the shared quota is exhausted, the draft stays in the editor. Copy any text you want to keep before closing WordTrail or signing out.
 
 ### Configure the private course review service
 

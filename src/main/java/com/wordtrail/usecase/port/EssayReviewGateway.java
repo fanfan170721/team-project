@@ -5,7 +5,11 @@ import com.wordtrail.entity.EssayReview;
 @FunctionalInterface
 public interface EssayReviewGateway {
     /** A null topic requests the four-dimension free-writing rubric. */
-    EssayReview analyze(String essay, String topic, char[] sessionKey);
+    EssayReview analyze(String essay, String topic, int level, char[] sessionKey);
+
+    default EssayReview analyze(String essay, String topic, char[] sessionKey) {
+        return analyze(essay, topic, 1, sessionKey);
+    }
 
     default EssayReview analyze(String essay, char[] sessionKey) {
         return analyze(essay, null, sessionKey);

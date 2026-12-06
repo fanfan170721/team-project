@@ -71,14 +71,15 @@ class GeminiEssayGatewayTest {
         assertEquals("environment-fixture", header.get());
     }
 
-    @Test void sharedServiceReceivesOnlyTheDraftAndTopicAndNeverReadsADeveloperKey() {
+    @Test void sharedServiceReceivesTheDraftTopicAndLevelAndNeverReadsADeveloperKey() {
         GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint,
                 () -> { throw new AssertionError("Managed reviews must not read a key."); }, () -> new HostedEssayReview(endpoint, COURSE_ACCESS));
         response = new JSONObject().put("status", 200).put("result", new JSONObject(envelope(guidedResult()))).toString();
         String topic = "What should libraries change?";
         String draft = "I recieve a letter.";
-        assertEquals(70, gateway.analyze(draft, topic, null).total());
-        assertEquals(java.util.Set.of("topic", "essay", "access"), submitted.get().keySet());
+        assertEquals(70, gateway.analyze(draft, topic, 14, null).total());
+        assertEquals(java.util.Set.of("topic", "essay", "access", "level"), submitted.get().keySet());
+        assertEquals(14, submitted.get().getInt("level"));
         assertEquals(topic, submitted.get().getString("topic"));
         assertEquals(draft, submitted.get().getString("essay"));
         assertEquals(COURSE_ACCESS, submitted.get().getString("access"));
@@ -86,6 +87,7 @@ class GeminiEssayGatewayTest {
 
         response = new JSONObject().put("status", 200).put("result", new JSONObject(envelope(result()))).toString();
         assertEquals(85, gateway.analyze(draft, null, null).total());
+        assertEquals(1, submitted.get().getInt("level"));
         assertEquals("", submitted.get().getString("topic"));
         response = "{\"status\":429}";
         assertTrue(assertThrows(AppException.class, () -> gateway.analyze(draft, null)).getMessage().contains("quota"));
@@ -95,6 +97,42 @@ class GeminiEssayGatewayTest {
         assertThrows(AppException.class, () -> gateway.analyze(draft, null));
         status = 503;
         assertThrows(AppException.class, () -> gateway.analyze(draft, null));
+    }
+
+    @Test void calibratesEachBandAndAllowsAReviewWithNoChanges() {
+        JSONObject clean = result().put("suggestions", new JSONArray()).put("corrections", new JSONArray());
+        response = envelope(clean);
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> "fixture");
+        for (int[] band : new int[][]{{1, 3, 2}, {5, 3, 2}, {6, 5, 3}, {10, 5, 3}, {11, 8, 4}, {15, 8, 4}}) {
+            EssayReview review = gateway.analyze("Our garden gives us summer shade.", null, band[0], null);
+            assertTrue(review.annotations.isEmpty());
+            assertTrue(review.corrections.isEmpty());
+            JSONObject schema = submitted.get().getJSONObject("generationConfig").getJSONObject("responseJsonSchema");
+            JSONObject fields = schema.getJSONObject("properties");
+            assertEquals(band[1], fields.getJSONObject("corrections").getInt("maxItems"));
+            assertEquals(band[2], fields.getJSONObject("suggestions").getInt("maxItems"));
+            assertFalse(fields.getJSONObject("suggestions").has("minItems"));
+            String instructions = submitted.get().getJSONObject("systemInstruction").getJSONArray("parts")
+                    .getJSONObject(0).getString("text");
+            assertTrue(instructions.contains("Study level " + band[0] + " of 15."));
+        }
+        assertThrows(AppException.class, () -> gateway.analyze("Draft", null, 0, null));
+        assertThrows(AppException.class, () -> gateway.analyze("Draft", null, 16, null));
+    }
+
+    @Test void readsExactPassagesAndPrioritiesAndKeepsLegacyAdviceUnanchored() {
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> "fixture");
+        JSONObject note = new JSONObject().put("quote", "a letter").put("priority", "medium")
+                .put("advice", "Tell us who sent the letter.");
+        response = envelope(result().put("suggestions", new JSONArray().put(note).put("Finish the story.")));
+        EssayReview review = gateway.analyze("I recieve a letter.", null, 8, null);
+        assertEquals("a letter", review.annotations.get(0).quote);
+        assertEquals("medium", review.annotations.get(0).priority);
+        assertEquals(review.annotations.get(0).advice, review.suggestions.get(0));
+        assertEquals("", review.annotations.get(1).quote);
+        note.put("priority", "purple");
+        response = envelope(result().put("suggestions", new JSONArray().put(note)));
+        assertThrows(AppException.class, () -> gateway.analyze("I recieve a letter.", null, 8, null));
     }
 
     @Test void aConfiguredSharedServiceNeverRepostsTheEssayToARedirectDestination() {

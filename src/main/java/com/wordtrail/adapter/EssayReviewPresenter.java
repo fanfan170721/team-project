@@ -2,11 +2,16 @@ package com.wordtrail.adapter;
 
 import com.wordtrail.entity.EssayReview;
 import com.wordtrail.usecase.EssayReviewOutputBoundary;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
     private String result;
+    private EssayReview reviewed;
 
     @Override public void present(EssayReview review) {
+        reviewed = review;
         StringBuilder text = new StringBuilder();
         String maximum = "/" + review.pointsPerDimension();
         text.append("Practice score   ").append(review.total()).append(" / 100\n\n")
@@ -28,11 +33,40 @@ public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
                     .append("\n").append(item.reason).append("\n\n");
         }
         text.append("Revision suggestions\n");
-        for (int i = 0; i < review.suggestions.size(); i++) {
-            text.append("\n").append(i + 1).append(". ").append(review.suggestions.get(i)).append("\n");
+        if (review.annotations.isEmpty()) { text.append("\nNo further revisions suggested.\n"); }
+        int number = 0;
+        for (EssayReview.Suggestion suggestion : review.annotations) {
+            text.append("\n").append(++number).append(". ");
+            if (!suggestion.quote.isEmpty()) {
+                text.append(suggestion.priority.substring(0, 1).toUpperCase(Locale.ROOT))
+                        .append(suggestion.priority.substring(1)).append(" priority · “")
+                        .append(suggestion.quote).append("”\n");
+            }
+            text.append(suggestion.advice).append("\n");
         }
         result = text.toString();
     }
 
     public String result() { return result; }
+
+    EssayReviewReport forDraft(String draft) {
+        List<EssayReviewReport.Passage> passages = new ArrayList<>();
+        for (EssayReview.Correction item : reviewed.corrections) {
+            markUnique(passages, draft, item.original, EssayReviewReport.Mark.ERROR);
+        }
+        for (EssayReview.Suggestion item : reviewed.annotations) {
+            markUnique(passages, draft, item.quote,
+                    EssayReviewReport.Mark.valueOf(item.priority.toUpperCase(Locale.ROOT)));
+        }
+        return new EssayReviewReport(draft, result, passages);
+    }
+
+    private static void markUnique(List<EssayReviewReport.Passage> passages, String draft, String quote,
+                                   EssayReviewReport.Mark mark) {
+        if (quote.isBlank()) { return; }
+        int start = draft.indexOf(quote);
+        if (start >= 0 && draft.indexOf(quote, start + 1) < 0) {
+            passages.add(new EssayReviewReport.Passage(start, start + quote.length(), mark));
+        }
+    }
 }

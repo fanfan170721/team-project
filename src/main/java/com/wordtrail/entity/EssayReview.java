@@ -1,6 +1,7 @@
 package com.wordtrail.entity;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** A practice score out of 100, with a fifth dimension when the learner writes to a topic. */
 public final class EssayReview {
@@ -11,6 +12,7 @@ public final class EssayReview {
     public final TopicFeedback topicFeedback;
     public final List<Correction> corrections;
     public final List<String> suggestions;
+    public final List<Suggestion> annotations;
 
     public EssayReview(int spelling, int grammar, int clarity, int organization,
                       List<Correction> corrections, List<String> suggestions) {
@@ -19,6 +21,18 @@ public final class EssayReview {
 
     public EssayReview(int spelling, int grammar, int clarity, int organization,
                       List<Correction> corrections, List<String> suggestions, TopicFeedback topicFeedback) {
+        this(spelling, grammar, clarity, organization, corrections, topicFeedback,
+                suggestions.stream().map(Suggestion::general).collect(Collectors.toList()));
+    }
+
+    public static EssayReview annotated(int spelling, int grammar, int clarity, int organization,
+                                        List<Correction> corrections, List<Suggestion> annotations,
+                                        TopicFeedback topicFeedback) {
+        return new EssayReview(spelling, grammar, clarity, organization, corrections, topicFeedback, annotations);
+    }
+
+    private EssayReview(int spelling, int grammar, int clarity, int organization, List<Correction> corrections,
+                        TopicFeedback topicFeedback, List<Suggestion> annotations) {
         this.topicFeedback = topicFeedback;
         int maximum = pointsPerDimension();
         this.spelling = points(spelling, maximum);
@@ -26,10 +40,8 @@ public final class EssayReview {
         this.clarity = points(clarity, maximum);
         this.organization = points(organization, maximum);
         this.corrections = List.copyOf(corrections);
-        this.suggestions = List.copyOf(suggestions);
-        if (this.suggestions.isEmpty() || this.suggestions.stream().anyMatch(String::isBlank)) {
-            throw new IllegalArgumentException("A review needs a specific revision suggestion.");
-        }
+        this.annotations = List.copyOf(annotations);
+        this.suggestions = this.annotations.stream().map(item -> item.advice).collect(Collectors.toUnmodifiableList());
     }
 
     public int pointsPerDimension() { return topicFeedback == null ? 25 : 20; }
@@ -59,6 +71,27 @@ public final class EssayReview {
             this.score = points(score, 20);
             this.assessment = assessment;
             this.advice = advice;
+        }
+    }
+
+    /** An empty quote means that the advice applies to the whole draft. */
+    public static final class Suggestion {
+        public final String quote;
+        public final String priority;
+        public final String advice;
+
+        public Suggestion(String quote, String priority, String advice) {
+            if (!List.of("high", "medium", "low").contains(priority) || advice.isBlank()) {
+                throw new IllegalArgumentException("A revision suggestion needs a valid priority and advice.");
+            }
+            this.quote = quote;
+            this.priority = priority;
+            this.advice = advice;
+        }
+
+        /** Older reviews carried advice without a quoted passage. */
+        public static Suggestion general(String advice) {
+            return new Suggestion("", "low", advice);
         }
     }
 

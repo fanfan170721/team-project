@@ -1,6 +1,13 @@
 package com.wordtrail.usecase;
 
+import com.wordtrail.data.JsonFileStore;
 import com.wordtrail.entity.EssayReview;
+import com.wordtrail.entity.StudyState;
+import com.wordtrail.usecase.port.EssayReviewGateway;
+import java.nio.file.Path;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
 import com.wordtrail.entity.Role;
 import com.wordtrail.entity.User;
 import java.util.List;
@@ -10,6 +17,38 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EssayReviewInteractorTest {
+    @TempDir Path directory;
+    private JsonFileStore store;
+
+    @BeforeEach void open() {
+        store = new JsonFileStore(directory);
+        store.createUser(new User("learner", "hash", Role.LEARNER));
+    }
+
+    @AfterEach void close() throws Exception { store.close(); }
+
+    @Test void usesTheSignedInWritersCurrentLevelForEachSubmission() {
+        SessionContext session = new SessionContext();
+        session.signIn(new User("learner", "hash", Role.LEARNER));
+        AtomicInteger sentLevel = new AtomicInteger();
+        EssayReviewGateway gateway = (draft, topic, level, key) -> {
+            sentLevel.set(level);
+            return REVIEW;
+        };
+        EssayReviewInteractor useCase = new EssayReviewInteractor(session, store, gateway, ignored -> { });
+        StudyState study = store.getStudy("learner");
+        study.level = 14;
+        store.saveStudy("learner", study, store.getProgress("learner"));
+        useCase.analyze("She go home.", null);
+        assertEquals(14, sentLevel.get());
+        User other = new User("new-writer", "hash", Role.LEARNER);
+        store.createUser(other);
+        session.signIn(other);
+        useCase.analyze("She go home.", null);
+        assertEquals(1, sentLevel.get());
+        assertSame(REVIEW, gateway.analyze("She go home.", null, null));
+        assertSame(REVIEW, gateway.analyze("She go home.", null));
+    }
     private static final EssayReview.Correction FIX = new EssayReview.Correction("Grammar", "She go", "She goes",
             "Use the third-person singular verb.");
     private static final EssayReview REVIEW = new EssayReview(24, 18, 22, 20, List.of(FIX), List.of("Add a specific example."));
@@ -18,7 +57,7 @@ class EssayReviewInteractorTest {
         SessionContext session = new SessionContext();
         AtomicInteger calls = new AtomicInteger();
         AtomicReference<EssayReview> displayed = new AtomicReference<>();
-        EssayReviewInteractor useCase = new EssayReviewInteractor(session, (text, topic, key) -> {
+        EssayReviewInteractor useCase = new EssayReviewInteractor(session, store, (text, topic, level, key) -> {
             assertNull(topic);
             calls.incrementAndGet();
             assertEquals("She goes", FIX.revision);
@@ -40,8 +79,8 @@ class EssayReviewInteractorTest {
 
     @Test void generatesTopicsLocallyAndEveryRerollChangesTheQuestion() {
         SessionContext session = new SessionContext();
-        EssayReviewInteractor useCase = new EssayReviewInteractor(session,
-                (draft, topic, key) -> { throw new AssertionError("Generating a topic must stay offline."); },
+        EssayReviewInteractor useCase = new EssayReviewInteractor(session, store,
+                (draft, topic, level, key) -> { throw new AssertionError("Generating a topic must stay offline."); },
                 ignored -> fail("No review should be presented."));
         assertThrows(AppException.class, () -> useCase.newTopic(null));
         session.signIn(new User("learner", "hash", Role.LEARNER));
@@ -73,7 +112,7 @@ class EssayReviewInteractorTest {
         SessionContext session = new SessionContext();
         session.signIn(new User("learner", "hash", Role.LEARNER));
         AtomicReference<EssayReview> displayed = new AtomicReference<>();
-        EssayReviewInteractor useCase = new EssayReviewInteractor(session, (text, topic, key) -> review, displayed::set);
+        EssayReviewInteractor useCase = new EssayReviewInteractor(session, store, (text, topic, level, key) -> review, displayed::set);
         char[] token = "key".toCharArray();
         assertThrows(AppException.class, () -> useCase.analyze("Draft", " ", token));
         assertArrayEquals(new char[3], token);
@@ -82,14 +121,14 @@ class EssayReviewInteractorTest {
         assertNull(displayed.get());
         useCase.analyze("Draft", prompt, null);
         assertSame(review, displayed.get());
-        EssayReviewInteractor missing = new EssayReviewInteractor(session, (text, topic, key) -> REVIEW, ignored -> fail());
+        EssayReviewInteractor missing = new EssayReviewInteractor(session, store, (text, topic, level, key) -> REVIEW, ignored -> fail());
         assertThrows(AppException.class, () -> missing.analyze("She go home.", prompt, null));
     }
 
     @Test void rejectsUnquotedEvidenceAndIllegalScoresButAllowsCleanDrafts() {
         SessionContext session = new SessionContext();
         session.signIn(new User("learner", "hash", Role.LEARNER));
-        EssayReviewInteractor useCase = new EssayReviewInteractor(session, (s, topic, k) -> REVIEW, r -> fail());
+        EssayReviewInteractor useCase = new EssayReviewInteractor(session, store, (s, topic, level, k) -> REVIEW, r -> fail());
         assertThrows(AppException.class, () -> useCase.analyze("Different draft.", new char[0]));
         assertThrows(IllegalArgumentException.class, () -> new EssayReview(-1, 20, 20, 20, List.of(), List.of("Revise.")));
         assertThrows(IllegalArgumentException.class, () -> new EssayReview(25, 26, 20, 20, List.of(), List.of("Revise.")));

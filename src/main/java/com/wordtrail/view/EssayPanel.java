@@ -19,7 +19,7 @@ final class EssayPanel extends JPanel implements Refreshable {
     private final JTextArea topic = Ui.display("");
     private final JScrollPane topicBox = Ui.scroll(topic);
     private final JTextArea draft = Ui.textArea("essay.draft", 6);
-    private final JTextArea feedback = Ui.display("");
+    private final ReviewedEssayPane feedback = new ReviewedEssayPane();
     private final JLabel rubric = Ui.muted("", 13);
     private final JLabel length = Ui.muted("0 / 12,000 characters", 13);
 
@@ -44,7 +44,7 @@ final class EssayPanel extends JPanel implements Refreshable {
         info.add(length);
         info.add(rubric);
         bottom.add(info);
-        JTextArea notice = Ui.display("Canadian course participants aged 18+. Review sends your draft and any assigned topic to Google. "
+        JTextArea notice = Ui.display("Canadian course participants aged 18+. Review sends your draft, study level and any assigned topic to Google. "
                 + "On the free tier, human reviewers may read submissions and Google may use them to improve its products. "
                 + "Use writing without personal or confidential information.");
         notice.setName("essay.dataNotice");
@@ -66,16 +66,12 @@ final class EssayPanel extends JPanel implements Refreshable {
         analyze.addActionListener(event -> {
             String submission = draft.getText();
             String assignedTopic = topicMode.isSelected() ? topic.getText() : null;
-            tasks.run("Reviewing your draft", () -> controller.analyze(submission, assignedTopic, null), report -> {
-                feedback.setText(report);
-                feedback.setCaretPosition(0);
+            tasks.run("Reviewing your draft", () -> controller.review(submission, assignedTopic, null), report -> {
+                feedback.showReport(report);
                 pages.show(body, "feedback");
             });
         });
         JPanel result = Ui.surface(new BorderLayout(0, 10), 18);
-        feedback.setName("essay.feedback");
-        feedback.setFont(feedback.getFont().deriveFont(16f));
-        feedback.getAccessibleContext().setAccessibleName("Practice scores and revision feedback");
         result.add(Ui.scroll(feedback), BorderLayout.CENTER);
         JButton revise = Ui.button("essay.revise", "Revise my draft");
         revise.addActionListener(event -> {
@@ -134,7 +130,7 @@ final class EssayPanel extends JPanel implements Refreshable {
         draft.setText("");
         topic.setText("");
         topicMode.setSelected(true);
-        feedback.setText("");
+        feedback.clear();
         pages.show(body, "draft");
     }
 

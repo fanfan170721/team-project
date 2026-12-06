@@ -88,10 +88,10 @@ final class HostedEssayReview {
         throw new AppException("The shared review service did not return a public result. Your draft is still here.");
     }
 
-    JSONObject submit(HttpClient client, String essay, String topic)
+    JSONObject submit(HttpClient client, String essay, String topic, int level)
             throws IOException, InterruptedException {
         JSONObject payload = new JSONObject().put("essay", essay).put("topic", topic == null ? "" : topic)
-                .put("access", access);
+                .put("access", access).put("level", level);
         HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(80))
                 .header("Content-Type", "application/json; charset=UTF-8")
                 .POST(HttpRequest.BodyPublishers.ofString(payload.toString(), StandardCharsets.UTF_8)).build();
