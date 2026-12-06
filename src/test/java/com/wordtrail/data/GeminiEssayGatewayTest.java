@@ -2,6 +2,7 @@ package com.wordtrail.data;
 
 import com.sun.net.httpserver.HttpServer;
 import com.wordtrail.entity.EssayReview;
+import com.wordtrail.entity.EssayRevisionContext;
 import com.wordtrail.usecase.AppException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -53,6 +54,72 @@ class GeminiEssayGatewayTest {
                 .put("revision", "receive").put("reason", "Place e before i after c in this word.");
         return new JSONObject().put("scores", scores).put("corrections", new JSONArray().put(typo))
                 .put("suggestions", new JSONArray().put("Explain what the letter contained."));
+    }
+
+    @Test void comparesAdjacentDraftsAndRechecksTheOriginalTopicInBothDeliveryModes() {
+        String topic = "Should the library stay open later?";
+        String revised = "I receive a letter.";
+        EssayRevisionContext previous = new EssayRevisionContext("I recieve a letter.", "Check the spelling of recieve.");
+        JSONObject changes = new JSONObject().put("improved", new JSONArray().put("Corrected recieve to receive."))
+                .put("remaining", new JSONArray().put("Explain how evening hours would help a reader."));
+        JSONObject current = guidedResult().put("corrections", new JSONArray()).put("comparison", changes);
+        response = envelope(current);
+        GeminiEssayGateway direct = new GeminiEssayGateway(endpoint, () -> "fixture");
+        EssayReview review = direct.analyze(revised, topic, 12, previous, null);
+        assertEquals(0, review.topicFeedback.score, "Fixing spelling cannot substitute for relevance.");
+        assertEquals(java.util.List.of("Corrected recieve to receive."), review.comparison.improved);
+        assertEquals(java.util.List.of("Explain how evening hours would help a reader."), review.comparison.remaining);
+        JSONObject payload = submitted.get();
+        JSONObject user = new JSONObject(payload.getJSONArray("contents").getJSONObject(0)
+                .getJSONArray("parts").getJSONObject(0).getString("text"));
+        assertEquals(topic, user.getString("topic"));
+        assertEquals(revised, user.getString("draft"));
+        JSONObject baseline = user.getJSONObject("previous");
+        assertEquals(java.util.Set.of("draft", "feedback"), baseline.keySet());
+        assertEquals(previous.draft, baseline.getString("draft"));
+        assertEquals(previous.feedback, baseline.getString("feedback"));
+        JSONObject schema = payload.getJSONObject("generationConfig").getJSONObject("responseJsonSchema");
+        assertTrue(schema.getJSONArray("required").toList().contains("comparison"));
+        assertTrue(schema.getJSONObject("properties").has("topicFeedback"));
+        assertEquals(3, schema.getJSONObject("properties").getJSONObject("comparison").getJSONObject("properties")
+                .getJSONObject("remaining").getInt("maxItems"));
+        GeminiEssayGateway shared = new GeminiEssayGateway(endpoint, () -> { throw new AssertionError(); },
+                () -> new HostedEssayReview(endpoint, COURSE_ACCESS));
+        response = new JSONObject().put("status", 200).put("result", new JSONObject(envelope(current))).toString();
+        assertEquals(review.comparison.improved, shared.analyze(revised, topic, 12, previous, null).comparison.improved);
+        assertEquals(revised, submitted.get().getString("essay"));
+        assertEquals(topic, submitted.get().getString("topic"));
+        assertTrue(baseline.similar(submitted.get().getJSONObject("previous")));
+        assertNull(header.get());
+    }
+
+    @Test void freeRevisionsPermitEmptyFindingsAndRejectUnexpectedOrUnusableComparisons() {
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> "fixture");
+        EssayRevisionContext previous = new EssayRevisionContext("A green tree.", "Try a complete sentence.");
+        JSONObject comparison = new JSONObject().put("improved", new JSONArray()).put("remaining", new JSONArray());
+        JSONObject revised = result().put("corrections", new JSONArray()).put("comparison", comparison);
+        response = envelope(revised);
+        EssayReview review = gateway.analyze("A green tree!", null, 4, previous, null);
+        assertTrue(review.comparison.improved.isEmpty());
+        assertTrue(review.comparison.remaining.isEmpty());
+        assertNull(review.topicFeedback);
+        JSONObject user = new JSONObject(submitted.get().getJSONArray("contents").getJSONObject(0)
+                .getJSONArray("parts").getJSONObject(0).getString("text"));
+        assertFalse(user.has("topic"));
+        assertFalse(submitted.get().getJSONObject("generationConfig").getJSONObject("responseJsonSchema")
+                .getJSONObject("properties").has("topicFeedback"));
+        assertThrows(AppException.class, () -> gateway.analyze("First draft", null, 4, null));
+        response = envelope(result());
+        assertThrows(AppException.class, () -> gateway.analyze("Revised draft", null, 4, previous, null));
+        assertNull(gateway.analyze("First draft", null, 4, null).comparison);
+        assertFalse(submitted.get().getJSONObject("generationConfig").getJSONObject("responseJsonSchema")
+                .getJSONObject("properties").has("comparison"));
+        for (JSONArray invalid : java.util.List.of(new JSONArray().put(" "), new JSONArray().put(10),
+                new JSONArray(java.util.List.of("one", "two", "three", "four")))) {
+            comparison.put("remaining", invalid);
+            response = envelope(revised);
+            assertThrows(AppException.class, () -> gateway.analyze("Revised draft", null, 4, previous, null));
+        }
     }
 
     @Test void sendsOnlyDraftAndContractAndReadsGroundedCorrections() {

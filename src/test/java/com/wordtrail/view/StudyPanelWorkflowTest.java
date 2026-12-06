@@ -286,8 +286,9 @@ class StudyPanelWorkflowTest {
         java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicReference<String> submittedTopic = new java.util.concurrent.atomic.AtomicReference<>();
         app = new Application(directory, term -> { throw new AssertionError("No dictionary."); }, Clock.systemUTC(),
-                (essay, topic, level, key) -> {
+                (essay, topic, level, previous, key) -> {
                     assertNull(key, "The desktop UI sends no learner credential.");
+                    assertNull(previous, "Changing to free writing starts a fresh review.");
                     assertEquals(1, level);
                     submittedTopic.set(topic);
                     if (calls.incrementAndGet() == 1) { throw new com.wordtrail.usecase.AppException("Quota exhausted."); }
@@ -368,6 +369,80 @@ class StudyPanelWorkflowTest {
         click("account.logout");
         assertEquals("", edt(original::getText));
         assertEquals("", edt(prompt::getText));
+    }
+
+    @org.junit.jupiter.api.Test void revisesAgainstTheLastSuccessfulDraftAndKeepsTheAssignedQuestion() throws Exception {
+        java.util.List<String> drafts = new java.util.ArrayList<>();
+        java.util.List<String> prompts = new java.util.ArrayList<>();
+        java.util.List<com.wordtrail.entity.EssayRevisionContext> baselines = new java.util.ArrayList<>();
+        app = new Application(directory, term -> { throw new AssertionError("No dictionary."); }, Clock.systemUTC(),
+                (essay, topic, level, previous, key) -> {
+                    drafts.add(essay);
+                    prompts.add(topic);
+                    baselines.add(previous);
+                    if (drafts.size() == 2) { throw new com.wordtrail.usecase.AppException("Temporary review failure."); }
+                    com.wordtrail.entity.EssayReview.Comparison changes = previous == null ? null
+                            : new com.wordtrail.entity.EssayReview.Comparison(java.util.List.of("Clearer example."),
+                                    java.util.List.of("Connect the ending to the prompt."));
+                    com.wordtrail.entity.EssayReview.TopicFeedback relevance = topic == null ? null
+                            : new com.wordtrail.entity.EssayReview.TopicFeedback(topic, 14,
+                                    "Your example addresses part of the question.", "Explain the connection.");
+                    return com.wordtrail.entity.EssayReview.annotated(19, 18, 18, 17, java.util.List.of(),
+                            java.util.List.of(), relevance, changes);
+                });
+        app.controller().setup("writer", "password123".toCharArray());
+        app.controller().study().configure(1, 100, false);
+        app.controller().logout();
+        panel = edt(() -> { AppPanel root = new AppPanel(app.controller()); root.setSize(934, 660); return root; });
+        edt(() -> {
+            ((JTextField) find("auth.username")).setText("writer");
+            ((JPasswordField) find("auth.password")).setText("password123");
+            return null;
+        });
+        click("auth.submit");
+        click("home.write");
+        String assigned = edt(() -> ((JTextArea) find("essay.topic")).getText());
+        JTextArea draft = edt(() -> (JTextArea) find("essay.draft"));
+        JTextArea revision = edt(() -> (JTextArea) find("essay.revision"));
+        ReviewedEssayPane feedback = edt(() -> (ReviewedEssayPane) find("essay.feedback"));
+        edt(() -> { draft.setText("The garden is good."); return null; });
+        click("essay.submit");
+        String firstFeedback = edt(feedback::getText);
+        assertEquals("The garden is good.", edt(revision::getText));
+        assertFalse(edt(() -> find("essay.submitRevision").isEnabled()));
+        assertVisible("essay.revision", "essay.submitRevision", "essay.revise");
+        edt(() -> { revision.setText("The garden grows beans."); return null; });
+        click("essay.submitRevision");
+        assertEquals(firstFeedback, edt(feedback::getText));
+        assertEquals("The garden grows beans.", edt(revision::getText));
+        click("essay.submitRevision");
+        String secondFeedback = edt(feedback::getText);
+        assertTrue(secondFeedback.contains("What improved\n• Clearer example."));
+        assertTrue(secondFeedback.contains("What still needs work\n• Connect the ending to the prompt."));
+        assertTrue(secondFeedback.contains(assigned));
+        assertEquals("The garden is good.", baselines.get(1).draft);
+        assertEquals(baselines.get(1).draft, baselines.get(2).draft);
+        assertTrue(baselines.get(2).feedback.contains("Topic relevance"));
+        snapshot("writing-revision-934");
+        edt(() -> { revision.setText("Homegrown beans feed our neighbors."); return null; });
+        click("essay.revise");
+        assertEquals("Homegrown beans feed our neighbors.", edt(draft::getText));
+        click("essay.submit");
+        assertEquals("The garden grows beans.", baselines.get(3).draft);
+        assertTrue(baselines.get(3).feedback.contains("Clearer example."));
+        assertEquals(java.util.List.of(assigned, assigned, assigned, assigned), prompts);
+        click("essay.revise");
+        click("essay.freeMode");
+        click("essay.submit");
+        assertNull(baselines.get(4));
+        assertNull(prompts.get(4));
+        edt(() -> { revision.setText("Fresh beans make a good soup."); return null; });
+        click("essay.submitRevision");
+        assertNull(prompts.get(5));
+        assertFalse(edt(feedback::getText).contains("Topic relevance"));
+        click("account.logout");
+        assertEquals("", edt(revision::getText));
+        assertEquals("", edt(feedback::getText));
     }
 
     private void shortcut(int digit) throws Exception {

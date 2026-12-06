@@ -19,6 +19,10 @@ public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
                 .append("     Grammar ").append(review.grammar).append(maximum)
                 .append("     Clarity ").append(review.clarity).append(maximum)
                 .append("     Organization ").append(review.organization).append(maximum).append("\n\n");
+        if (review.comparison != null) {
+            appendChanges(text, "What improved", review.comparison.improved, "No specific improvement identified in this revision.");
+            appendChanges(text, "What still needs work", review.comparison.remaining, "No outstanding changes identified.");
+        }
         if (review.topicFeedback != null) {
             EssayReview.TopicFeedback topic = review.topicFeedback;
             text.append("Topic relevance   ").append(topic.score).append(maximum)
@@ -49,7 +53,14 @@ public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
 
     public String result() { return result; }
 
-    EssayReviewReport forDraft(String draft) {
+    private static void appendChanges(StringBuilder text, String heading, List<String> points, String empty) {
+        text.append(heading).append("\n");
+        if (points.isEmpty()) { text.append(empty).append("\n"); }
+        for (String point : points) { text.append("• ").append(point).append("\n"); }
+        text.append("\n");
+    }
+
+    EssayReviewReport forDraft(String draft, String topic) {
         List<EssayReviewReport.Passage> passages = new ArrayList<>();
         for (EssayReview.Correction item : reviewed.corrections) {
             markUnique(passages, draft, item.original, EssayReviewReport.Mark.ERROR);
@@ -58,7 +69,7 @@ public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
             markUnique(passages, draft, item.quote,
                     EssayReviewReport.Mark.valueOf(item.priority.toUpperCase(Locale.ROOT)));
         }
-        return new EssayReviewReport(draft, result, passages);
+        return new EssayReviewReport(draft, topic, result, passages);
     }
 
     private static void markUnique(List<EssayReviewReport.Passage> passages, String draft, String quote,

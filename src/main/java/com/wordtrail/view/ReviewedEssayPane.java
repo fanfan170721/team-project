@@ -77,7 +77,8 @@ final class ReviewedEssayPane extends JTextPane {
             append(doc, "\n\n", null);
             int details = doc.getLength();
             append(doc, report.feedback, null);
-            for (String label : List.of("Practice score", "Spelling and grammar", "Revision suggestions")) {
+            for (String label : List.of("Practice score", "What improved", "What still needs work",
+                    "Topic relevance", "Spelling and grammar", "Revision suggestions")) {
                 int index = report.feedback.indexOf(label);
                 if (index >= 0) { doc.setCharacterAttributes(details + index, label.length(), heading(), false); }
             }

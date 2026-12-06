@@ -10,6 +10,7 @@ public final class EssayReview {
     public final int clarity;
     public final int organization;
     public final TopicFeedback topicFeedback;
+    public final Comparison comparison;
     public final List<Correction> corrections;
     public final List<String> suggestions;
     public final List<Suggestion> annotations;
@@ -22,18 +23,25 @@ public final class EssayReview {
     public EssayReview(int spelling, int grammar, int clarity, int organization,
                       List<Correction> corrections, List<String> suggestions, TopicFeedback topicFeedback) {
         this(spelling, grammar, clarity, organization, corrections, topicFeedback,
-                suggestions.stream().map(Suggestion::general).collect(Collectors.toList()));
+                suggestions.stream().map(Suggestion::general).collect(Collectors.toList()), null);
     }
 
     public static EssayReview annotated(int spelling, int grammar, int clarity, int organization,
                                         List<Correction> corrections, List<Suggestion> annotations,
                                         TopicFeedback topicFeedback) {
-        return new EssayReview(spelling, grammar, clarity, organization, corrections, topicFeedback, annotations);
+        return annotated(spelling, grammar, clarity, organization, corrections, annotations, topicFeedback, null);
+    }
+
+    public static EssayReview annotated(int spelling, int grammar, int clarity, int organization,
+                                        List<Correction> corrections, List<Suggestion> annotations,
+                                        TopicFeedback topicFeedback, Comparison comparison) {
+        return new EssayReview(spelling, grammar, clarity, organization, corrections, topicFeedback, annotations, comparison);
     }
 
     private EssayReview(int spelling, int grammar, int clarity, int organization, List<Correction> corrections,
-                        TopicFeedback topicFeedback, List<Suggestion> annotations) {
+                        TopicFeedback topicFeedback, List<Suggestion> annotations, Comparison comparison) {
         this.topicFeedback = topicFeedback;
+        this.comparison = comparison;
         int maximum = pointsPerDimension();
         this.spelling = points(spelling, maximum);
         this.grammar = points(grammar, maximum);
@@ -55,6 +63,24 @@ public final class EssayReview {
 
     public int total() {
         return spelling + grammar + clarity + organization + (topicFeedback == null ? 0 : topicFeedback.score);
+    }
+
+    /** Concise observations comparing the current text with its immediately preceding draft. */
+    public static final class Comparison {
+        public final List<String> improved;
+        public final List<String> remaining;
+
+        public Comparison(List<String> improved, List<String> remaining) {
+            this.improved = observations(improved);
+            this.remaining = observations(remaining);
+        }
+
+        private static List<String> observations(List<String> items) {
+            if (items.size() > 3 || items.stream().anyMatch(String::isBlank)) {
+                throw new IllegalArgumentException("A comparison section accepts up to three nonblank observations.");
+            }
+            return List.copyOf(items);
+        }
     }
 
     public static final class TopicFeedback {

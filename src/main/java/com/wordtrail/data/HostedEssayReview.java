@@ -1,5 +1,6 @@
 package com.wordtrail.data;
 
+import com.wordtrail.entity.EssayRevisionContext;
 import com.wordtrail.usecase.AppException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -88,10 +89,11 @@ final class HostedEssayReview {
         throw new AppException("The shared review service did not return a public result. Your draft is still here.");
     }
 
-    JSONObject submit(HttpClient client, String essay, String topic, int level)
+    JSONObject submit(HttpClient client, String essay, String topic, int level, EssayRevisionContext previous)
             throws IOException, InterruptedException {
         JSONObject payload = new JSONObject().put("essay", essay).put("topic", topic == null ? "" : topic)
                 .put("access", access).put("level", level);
+        if (previous != null) { payload.put("previous", previousDraft(previous)); }
         HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(80))
                 .header("Content-Type", "application/json; charset=UTF-8")
                 .POST(HttpRequest.BodyPublishers.ofString(payload.toString(), StandardCharsets.UTF_8)).build();
@@ -111,6 +113,10 @@ final class HostedEssayReview {
         } catch (JSONException ex) {
             throw new AppException("The shared review service returned an unreadable result. Your draft is still here.");
         }
+    }
+
+    static JSONObject previousDraft(EssayRevisionContext previous) {
+        return new JSONObject().put("draft", previous.draft).put("feedback", previous.feedback);
     }
 
     private static AppException serviceError(int status) {

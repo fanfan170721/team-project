@@ -19,11 +19,13 @@ public final class EssayReviewReport {
     }
 
     public final String draft;
+    public final String topic;
     public final String feedback;
     public final List<Passage> passages;
 
-    EssayReviewReport(String draft, String feedback, List<Passage> passages) {
+    EssayReviewReport(String draft, String topic, String feedback, List<Passage> passages) {
         this.draft = draft;
+        this.topic = topic;
         this.feedback = feedback;
         this.passages = List.copyOf(passages);
     }

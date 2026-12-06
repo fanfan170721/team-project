@@ -1,9 +1,11 @@
 package com.wordtrail.view;
 
 import com.wordtrail.adapter.EssayReviewController;
+import com.wordtrail.adapter.EssayReviewReport;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.FlowLayout;
+import java.util.Objects;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -20,6 +22,10 @@ final class EssayPanel extends JPanel implements Refreshable {
     private final JScrollPane topicBox = Ui.scroll(topic);
     private final JTextArea draft = Ui.textArea("essay.draft", 6);
     private final ReviewedEssayPane feedback = new ReviewedEssayPane();
+    private final JTextArea revision = Ui.textArea("essay.revision", 4);
+    private final JButton submitRevision = Ui.primaryButton("essay.submitRevision", "Submit revision");
+    private EssayReviewReport lastReport;
+    private long sessionGeneration;
     private final JLabel rubric = Ui.muted("", 13);
     private final JLabel length = Ui.muted("0 / 12,000 characters", 13);
 
@@ -45,6 +51,7 @@ final class EssayPanel extends JPanel implements Refreshable {
         info.add(rubric);
         bottom.add(info);
         JTextArea notice = Ui.display("Canadian course participants aged 18+. Review sends your draft, study level and any assigned topic to Google. "
+                + "Submitting a revision also sends the previous draft and its feedback. "
                 + "On the free tier, human reviewers may read submissions and Google may use them to improve its products. "
                 + "Use writing without personal or confidential information.");
         notice.setName("essay.dataNotice");
@@ -64,25 +71,67 @@ final class EssayPanel extends JPanel implements Refreshable {
             public void changedUpdate(DocumentEvent event) { update(); }
         });
         analyze.addActionListener(event -> {
-            String submission = draft.getText();
             String assignedTopic = topicMode.isSelected() ? topic.getText() : null;
-            tasks.run("Reviewing your draft", () -> controller.review(submission, assignedTopic, null), report -> {
-                feedback.showReport(report);
-                pages.show(body, "feedback");
-            });
+            EssayReviewReport previous = lastReport != null && Objects.equals(assignedTopic, lastReport.topic)
+                    ? lastReport : null;
+            submit(tasks, draft, assignedTopic, previous);
         });
         JPanel result = Ui.surface(new BorderLayout(0, 10), 18);
         result.add(Ui.scroll(feedback), BorderLayout.CENTER);
-        JButton revise = Ui.button("essay.revise", "Revise my draft");
-        revise.addActionListener(event -> {
-            pages.show(body, "draft");
-            draft.requestFocusInWindow();
-        });
-        result.add(Ui.row(revise), BorderLayout.SOUTH);
+        result.add(revisionEditor(tasks), BorderLayout.SOUTH);
         body.add(editor, "draft");
         body.add(result, "feedback");
         page.add(body, BorderLayout.CENTER);
         add(page);
+    }
+
+    private JPanel revisionEditor(UiTasks tasks) {
+        JPanel panel = new JPanel(new BorderLayout(0, 5));
+        panel.setOpaque(false);
+        JLabel heading = Ui.heading("Your revision", 15);
+        revision.getAccessibleContext().setAccessibleName("Revised essay draft");
+        heading.setLabelFor(revision);
+        panel.add(heading, BorderLayout.NORTH);
+        revision.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+        JScrollPane revisionBox = Ui.scroll(revision);
+        revisionBox.setBorder(BorderFactory.createLineBorder(Ui.BORDER));
+        panel.add(revisionBox, BorderLayout.CENTER);
+        submitRevision.setEnabled(false);
+        revision.getDocument().addDocumentListener(new DocumentListener() {
+            private void update() {
+                String text = revision.getText();
+                submitRevision.setEnabled(lastReport != null && !text.isBlank() && !text.strip().equals(lastReport.draft.strip()));
+            }
+            public void insertUpdate(DocumentEvent e) { update(); }
+            public void removeUpdate(DocumentEvent e) { update(); }
+            public void changedUpdate(DocumentEvent e) { update(); }
+        });
+        submitRevision.addActionListener(event -> {
+            if (lastReport != null) { submit(tasks, revision, lastReport.topic, lastReport); }
+        });
+        JButton back = Ui.button("essay.revise", "Back to editor");
+        back.addActionListener(event -> {
+            draft.setText(revision.getText());
+            pages.show(body, "draft");
+            draft.requestFocusInWindow();
+        });
+        panel.add(Ui.row(submitRevision, back), BorderLayout.SOUTH);
+        return panel;
+    }
+
+    private void submit(UiTasks tasks, JTextArea editor, String assignedTopic, EssayReviewReport previous) {
+        String submission = editor.getText();
+        long generation = sessionGeneration;
+        tasks.run(previous == null ? "Reviewing your draft" : "Comparing your revision",
+                () -> previous == null ? controller.review(submission, assignedTopic, null)
+                        : controller.revise(submission, previous, null), report -> {
+                    if (generation != sessionGeneration) { return; }
+                    lastReport = report;
+                    feedback.showReport(report);
+                    revision.setText(editor.getText());
+                    revision.setCaretPosition(0);
+                    pages.show(body, "feedback");
+                });
     }
 
     private JPanel topicControls() {
@@ -93,8 +142,8 @@ final class EssayPanel extends JPanel implements Refreshable {
         freeMode.setName("essay.freeMode");
         topicMode.setOpaque(false);
         freeMode.setOpaque(false);
-        topicMode.addActionListener(event -> refresh());
-        freeMode.addActionListener(event -> refresh());
+        topicMode.addActionListener(event -> updateMode());
+        freeMode.addActionListener(event -> updateMode());
         newTopic.addActionListener(event -> chooseTopic());
         JPanel controls = new JPanel(new BorderLayout());
         controls.setOpaque(false);
@@ -118,6 +167,12 @@ final class EssayPanel extends JPanel implements Refreshable {
     private void chooseTopic() {
         topic.setText(controller.newTopic(topic.getText()));
         topic.setCaretPosition(0);
+        lastReport = null;
+    }
+
+    private void updateMode() {
+        if (lastReport != null && (lastReport.topic == null) != freeMode.isSelected()) { lastReport = null; }
+        refresh();
     }
 
     private static JPanel row() {
@@ -127,6 +182,9 @@ final class EssayPanel extends JPanel implements Refreshable {
     }
 
     void clear() {
+        sessionGeneration++;
+        lastReport = null;
+        revision.setText("");
         draft.setText("");
         topic.setText("");
         topicMode.setSelected(true);

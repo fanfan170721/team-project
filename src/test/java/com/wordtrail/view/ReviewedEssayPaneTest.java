@@ -28,7 +28,8 @@ class ReviewedEssayPaneTest {
         EssayReviewPresenter presenter = new EssayReviewPresenter();
         EssayReviewController controller = new EssayReviewController(new EssayReviewInputBoundary() {
             public String newTopic(String previousTopic) { throw new UnsupportedOperationException(); }
-            public void analyze(String essay, String topic, char[] key) { presenter.present(review); }
+            public void analyze(String essay, String topic, com.wordtrail.entity.EssayRevisionContext previous,
+                                char[] key) { presenter.present(review); }
         }, presenter);
         EssayReviewReport report = controller.review(draft, null, null);
         assertEquals(draft, report.draft);
