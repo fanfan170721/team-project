@@ -30,6 +30,7 @@ public final class QuizInteractor implements QuizUseCase {
     private final Random random;
     private final List<CurriculumWord> curriculum;
     private List<QuizQuestion> questions = Collections.emptyList();
+    private Map<String, VocabularyWord> sessionWords = Collections.emptyMap();
     private long sessionVersion = -1;
     private int position;
     private int score;
@@ -54,8 +55,8 @@ public final class QuizInteractor implements QuizUseCase {
     @Override
     public Question start(String selectedTopic, int maximumQuestions) {
         LearningProgress data = progress.getProgress(session.requireUser().getUsername());
-        if (maximumQuestions < 1 || maximumQuestions > 20) {
-            throw new AppException("Choose 1-20 questions.");
+        if (maximumQuestions < 1 || maximumQuestions > MAX_QUESTIONS) {
+            throw new AppException("Choose 1-" + MAX_QUESTIONS + " questions.");
         }
         List<VocabularyWord> visible = ContentQueries.visibleWords(content, data);
         List<VocabularyWord> topicWords = ContentQueries.filter(visible, selectedTopic, "");
@@ -98,6 +99,7 @@ public final class QuizInteractor implements QuizUseCase {
                     "No questions are available. Add vocabulary with at least four different definitions.");
         }
         questions = randomized;
+        sessionWords = byId;
         position = 0;
         score = 0;
         selected = -1;
@@ -176,7 +178,7 @@ public final class QuizInteractor implements QuizUseCase {
         requireQuiz();
         QuizQuestion question = questions.get(position);
         boolean answered = selected != -1;
-        return new Question(question.getWordId(), question.getPrompt(), question.getOptions(), position + 1,
+        return new Question(question.getWordId(), sessionWords.get(question.getWordId()).getTerm(), question.getPrompt(), question.getOptions(), position + 1,
                 questions.size(), answered, answered && position == questions.size() - 1,
                 selected, answered ? question.getCorrectIndex() : -1, score);
     }

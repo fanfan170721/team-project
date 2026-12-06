@@ -4,14 +4,10 @@ WordTrail is a Java 11 Swing desktop application for learning English vocabulary
 A learner can save personal meanings, study flashcards, complete quizzes, export
 results and plan the next review. Administrators can add shared words and questions.
 
-The offline English word bank contains **6,000 words**, with **400 at each of 15
-learning levels**. From **Home → Word bank**, select a word to see its definition
-and source. Guided study draws from the same bank for its 20-word rounds and
-placement reassessments. A saved round resumes at the same question. Adopting a
-new placement immediately replaces the unfinished round.
+Vocabulary, Flashcards and Quiz share **7,504 distinct English headwords across 22 topics** on a fresh account. Choose a topic to see the available pool and take a quiz of up to **100 questions**. Guided study and placement use the 7,500 levelled words. Four additional starter words remain available in the topic tools. The technology deck uses the computing sense of ambiguous words such as *mouse* and *chip*. From **Home → Word bank**, choose a row to see its source or type a new spelling to hear it. Saved rounds resume at the same question. Adopting a new placement replaces the unfinished round.
 [Dictionary sources](docs/CONTENT_CREDITS.md#english-curriculum) ·
 [Guided-study walkthrough](docs/GUIDED_STUDY.md) ·
-[Recorded pronunciation and portable backups](docs/LEARNING_RESOURCES.md)
+[Offline pronunciation and portable backups](docs/LEARNING_RESOURCES.md)
 
 **Domain:** Education / language learning. **Team:** Zidong Yuan
 ([fanfan170721](https://github.com/fanfan170721)), Fuxuan Xu
@@ -112,7 +108,7 @@ The optional service uses `gemini-3.1-flash-lite`. Google lists free-tier text i
 | US-10 | Topic-filtered daily review plans with due dates and reasons | Xinyu Huang |
 | US-11 | Resume a 20-word guided round, retest missed words and track mastery | Zidong Yuan |
 | US-12 | Apply a placement result and immediately replace the active round | Zidong Yuan |
-| US-13 | Hear a recorded word and see the actual accent, source and license | Zidong Yuan |
+| US-13 | Hear a selected or typed word with offline English speech | Zidong Yuan |
 | US-14 | Export, validate and restore a learner's records with a recovery copy | Zidong Yuan |
 | US-15 | Choose a starting level and learning goal through placement or manual setup | Zidong Yuan |
 | US-16 | Track first-use and completed-practice achievements | Zidong Yuan |
@@ -142,7 +138,7 @@ preconditions, trigger, success outcome, numbered steps and alternate paths.
 | --- | --- | --- |
 | [UC-11 Guided round](docs/GUIDED_STUDY.md#uc-11-complete-a-guided-vocabulary-round) | A learner starts or resumes 20 words. Completing the round records mastery and history. | An incorrect answer returns in a wrong-only retest. Reopening restores the checkpoint. |
 | [UC-12 Reassessment](docs/GUIDED_STUDY.md#uc-12-reassess-and-immediately-start-at-the-recommended-level) | The learner completes placement and adopts the recommendation. The next 20-word round adopts that level immediately. | Leaving without adopting keeps the current round. |
-| [UC-13 Recorded pronunciation](docs/USE_CASES.md#uc-13-recorded-pronunciation) | The learner selects a word and clicks **Listen**. Playback identifies the actual recording, source and license. | **Stop** or switching words cancels the request. An unavailable recording leaves study usable. |
+| [UC-13 Offline pronunciation](docs/USE_CASES.md#uc-13-offline-pronunciation) | The learner selects a word and clicks **Listen**. Playback identifies the actual recording, source and license. | **Stop** or switching words cancels the request. An unavailable recording leaves study usable. |
 | [UC-14 Backup and restore](docs/USE_CASES.md#uc-14-back-up-and-restore-learning) | A signed-in learner exports a checkpoint, validates it for a destination account and confirms restore. A recovery copy is saved before replacement and sign-out. | Cancelling, changing the file or a failed recovery write leaves the destination's records intact. |
 | [UC-15 Initial learning setup](docs/USE_CASES.md#uc-15-choose-a-starting-level-and-goal) | New learners take placement or set a level and goal manually. | Resume unfinished placement after signing in. |
 | [UC-16 Achievements](docs/USE_CASES.md#uc-16-track-guided-practice-achievements) | View round and practice milestones. | Replaying a round adds no badge credit. |
@@ -199,16 +195,13 @@ the [use-case specification](docs/USE_CASES.md) describes observable behavior.
   On November 29, 2026 the packaged primary lookup returned a definition of
   `hello`. A separate request to the fallback endpoint returned the exact word
   with two definitions.
-- **Recorded speech.** The Free Dictionary API supplies recordings. When a link fails or a word has no audio, WordTrail can retrieve an exact English recording from Wiktionary and Wikimedia Commons, including MP3, Ogg and WAV. The Listen control gives the available accent, speaker/source and license. [Recording behavior and sources](docs/LEARNING_RESOURCES.md#recorded-pronunciation)
+- **Offline speech.** The Windows download includes Piper neural English voices for the United States and Great Britain. The standalone Java JAR includes a portable US English FreeTTS voice. The app synthesizes the spelling when you press **Listen**, including newly added words. [Voice sources and controls](docs/LEARNING_RESOURCES.md#offline-pronunciation)
 - **Persistence and older profiles.** `.wordtrail/wordtrail.json` stores accounts,
   password hashes, shared content and private learning records. Version-1 profiles
   still load. Missing review-count fields default to zero. Without a guided-study
   section, a learner starts with fresh guided progress. Saved rounds keep their
   original questions and all 60 legacy curriculum IDs and meanings still resolve.
-- **Offline content.** The original catalog has 16 sample words and 16 quiz
-  questions across four topics. The **Home → Word bank** curriculum separately
-  contains 6,000 distinct English words. This includes the original 1,128 entries
-  and 4,872 additions with definitions from Princeton WordNet 3.0. Both catalogs ship in the JAR.
+- **Offline content.** The shared catalogue combines 7,500 curriculum words with the original 16 sample words and questions. Twelve starter headwords overlap. Existing starter IDs, examples, authored questions and private edits stay usable. The 1,500 new curriculum entries have traceable WordNet senses and extend Levels 13–15. [Dictionary and category sources](docs/CONTENT_CREDITS.md#english-curriculum)
 - **File safety and portability.** A process lock protects the profile directory.
   Profile updates use a temporary snapshot and atomic replacement where supported.
   **Backup & restore** exports one learner's records to a new file. Restore checks
@@ -250,6 +243,8 @@ request, output and thread boundaries.
 
 ## Validation
 
+The shared-topic build passed **213 JUnit tests** with all **1,174/1,174 Entity and Use Case lines** covered. On Windows, both neural voices generated non-silent PCM for every one of the 7,504 shared headwords and seven additional spellings. These checks did not open a speaker. The portable Java voice was also checked with words outside the catalogue.
+
 The adaptive placement and pronunciation build passed **218 JUnit tests** with **1,154/1,154 Entity and Use Case lines** covered. Tests exercise both paths through new-account setup, changes in question difficulty, restored placements, varied quiz choices, and small-screen navigation. The packaged Windows build decoded the human recording for *escalate* and opened an audio output line with digital silence.
 
 The expanded word bank passed **211 JUnit tests** with **1,088/1,088 Entity and Use Case lines** covered. The curriculum tests compare all 1,128 original entries, verify 400 words per level, and exercise source lookup in the desktop UI.
@@ -270,7 +265,7 @@ The automated checks use isolated accounts and files.
 ```sh
 mvn clean verify
 java tools/CheckPackage.java target/wordtrail.jar target/package-check
-java -cp target/wordtrail.jar tools/CheckRecordedPronunciation.java src/test/resources/audio/hello-uk.ogg
+java -cp target/wordtrail.jar tools/CheckRecordedPronunciation.java --word glimmerphonic
 ```
 
 Test reports are in `target/surefire-reports/`, course-layer coverage in

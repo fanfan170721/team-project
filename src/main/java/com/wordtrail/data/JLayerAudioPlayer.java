@@ -62,11 +62,11 @@ public final class JLayerAudioPlayer implements PronunciationPlayer {
                     line.start();
                     byte[] buffer = new byte[4096];
                     int total = 0;
-                    int limit = (int) (format.getFrameRate() * format.getFrameSize() * 15);
+                    int limit = (int) (format.getFrameRate() * format.getFrameSize() * 120);
                     int count;
                     while (!cancelled.getAsBoolean() && (count = decoded.read(buffer)) >= 0) {
                         total += count;
-                        if (total > limit) throw new IOException("The pronunciation recording exceeds 15 seconds.");
+                        if (total > limit) throw new IOException("The generated pronunciation exceeds two minutes.");
                         line.write(buffer, 0, count);
                     }
                     if (!cancelled.getAsBoolean()) line.drain();

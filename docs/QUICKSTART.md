@@ -10,6 +10,8 @@
 
 For an existing WordTrail profile, close its other window and launch the EXE with `--data-dir` followed by that profile folder. A Windows shortcut can keep this argument for future launches.
 
+To explore the bank, open **Vocabulary**, **Flashcards** or **Quiz** and pick one of the 22 topics. The quiz and flashcard screens show how many words are available. A quiz can use up to 100 different questions. Click **Listen** for offline pronunciation. To hear a spelling outside the bank, open **Home → Word bank**, type the word and press **Listen**.
+
 ### Build from source
 
 The project uses Java 11, Maven and Java Swing. CI checks JDK 11 and 17. Install JDK 11 or later and
@@ -152,8 +154,7 @@ current documentation before continuing to use or replacing that adapter.
 
 The course DAO served as a design reference; this project does not copy its
 shared HTTP-server or plaintext-password approach. Dictionary lookup provides
-the external API integration, while local JSON provides persistence. The 16
-sample words and 16 sample questions remain usable offline; online lookup
+the external API integration, while local JSON provides persistence. The 7,504 shared headwords and 16 original starter questions remain usable offline. Online lookup
 reports a connection error when unavailable.
 
 Existing accounts and learning records remain compatible; do not delete

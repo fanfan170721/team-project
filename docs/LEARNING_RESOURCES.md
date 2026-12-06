@@ -3,34 +3,11 @@
 This extension is led by Zidong Yuan and builds on the guided-study work in PR #17.
 It preserves the existing UC-09 CSV-export and UC-10 review-plan implementations.
 
-## Recorded pronunciation
+## Offline pronunciation
 
-Choose **Listen** in Vocabulary, Review later, Flashcards, a guided question or
-Home → Word bank. Select a US/UK preference; the status shows the actual accent,
-source and license returned by the provider. A different available accent is
-labelled honestly. **Stop**, changing words/tabs, signing out and closing the app
-cancel playback and stale status callbacks. Nothing plays automatically.
+Press **Listen** on a vocabulary entry, flashcard, quiz question, guided question or word-bank entry. In **Home → Word bank**, typing a spelling without selecting a row also enables **Listen**. The word can be new or personally added. Playback starts only on request. **Stop**, signing out and changing screens cancel playback.
 
-WordTrail first tries the dictionary's recording and the original Commons file
-when a dictionary proxy fails. If the word has no usable recording there,
-WordTrail checks the files on its English Wiktionary entry. It matches the
-exact headword and English language marker, then fetches the recording and its
-attribution. An unlisted region is displayed as such. For example, the primary
-dictionary lists no audio for `escalate`. English Wiktionary supplies Vealhurl's
-WAV recording under CC BY-SA 4.0.
-[English entry](https://en.wiktionary.org/wiki/escalate) ·
-[Original recording and attribution](https://commons.wikimedia.org/wiki/File:LL-Q1860_%28eng%29-Vealhurl-escalate.wav)
-
-MP3, Ogg and WAV are decoded off the Swing event thread. Downloads are bounded
-and cached for the session. The app distinguishes an unavailable recording from
-a playback device or decoding failure. Playback begins only after **Listen**.
-
-The [UC-13 specification](USE_CASES.md#uc-13-recorded-pronunciation) gives the
-learner's steps and failure cases. `PronunciationInteractor` uses the client and
-player ports and emits playback events through `PronunciationOutputBoundary`.
-`PronunciationPresenter` formats the actual recording attribution. The controller
-drops queued updates after cancellation. The client and decoder adapters were
-adapted from the team's Java reference.
+The Windows package includes Piper neural US and UK voices. The standalone Java JAR has a built-in US English FreeTTS voice, which also covers incomplete native installations. Generation happens on the audio worker. The UI displays the voice and accent actually used. The English dictionary lookup is a separate, optional network feature. [Model cards, engine and notices](CONTENT_CREDITS.md#offline-voices)
 
 ## Expanded English bank
 
@@ -40,20 +17,17 @@ select that exact word to see its verb sense for travelling between home and
 work. The source line shows **Princeton WordNet 3.0 (verb 02061846)**. The
 catalog works offline. Browsing a word leaves personal study progress unchanged.
 
-The catalog contains **6,000 distinct headwords, 400 per level**. The original
-1,128 retain their IDs, levels and meanings. An additional 4,872 have one English
-definition each from Princeton WordNet 3.0. ECDICT's two frequency rankings
-place new words into the remaining slots in each level. The 15 levels are
-approximate learning groups created for WordTrail. Placement and guided rounds
-use the same catalog. Existing saved rounds keep their original questions and
-answers until the learner finishes or replaces them.
+There are 7,500 graded headwords and four additional starter words. Vocabulary, Flashcards and Quiz expose the complete 7,504-word pool in 22 themes. Starting a topic deck draws from all words in that theme. A quiz draws up to 100 questions per round. Authored questions retain their choices. Each generated definition question uses distractors from the wider pool. New shared words enter a learner's personal review plan once they are saved, edited or studied. Existing saved questions and account records remain usable.
+
+![A topic quiz using the shared technology pool](images/topic-quiz.png)
 
 To reproduce the extension from the repository root, download `ecdict.csv` and
 `WNdb-3.0.tar.gz` from the [pinned dictionary sources](CONTENT_CREDITS.md#wordnet-expansion).
-With Python 3.8 or later, run the following command with the paths to those files.
+With Python 3.10 or later, run the following command with the paths to those files.
 
 ```text
 python tools/import_wordnet_extension.py /path/to/ecdict.csv /path/to/WNdb-3.0.tar.gz
+python tools/build_topic_curriculum.py /path/to/ecdict.csv /path/to/WNdb-3.0.tar.gz
 ```
 
 The importer verifies both downloads by SHA-256. It reads the checked-in

@@ -1,0 +1,17 @@
+WordTrail offline English speech
+
+US neural voice: en_US-ljspeech-medium, trained by Bryce Beattie on the public-domain LJ Speech dataset. Model and configuration distributed by rhasspy/piper-voices.
+https://huggingface.co/rhasspy/piper-voices/blob/a6a610ca99eea18a5730d7db5b46ad129b80d5ac/en/en_US/ljspeech/medium/MODEL_CARD
+https://keithito.com/LJ-Speech-Dataset/
+
+UK neural voice: en_GB-southern_english_female-low, distributed by rhasspy/piper-voices. Its model card credits Google's OpenSLR 83 English dialect recordings under CC BY-SA 4.0. The original voice model is redistributed unmodified.
+https://huggingface.co/rhasspy/piper-voices/blob/a6a610ca99eea18a5730d7db5b46ad129b80d5ac/en/en_GB/southern_english_female/low/MODEL_CARD
+https://www.openslr.org/83/
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Piper native command-line synthesizer (MIT), piper-phonemize (MIT), eSpeak NG (GPLv3 or later) and ONNX Runtime (MIT) are external speech components of the Windows app image. FreeTTS and its US English CMU Kevin voice provide speech from the Java JAR under the bundled FreeTTS licences. Copyright and licence texts accompany this notice.
+Piper release and source: https://github.com/rhasspy/piper/tree/2023.11.14-2
+Phonemizer source and build scripts: https://github.com/rhasspy/piper-phonemize/tree/2023.11.14-4
+eSpeak NG fork source and build scripts: https://github.com/rhasspy/espeak-ng/tree/0f65aa301e0d6bae5e172cc74197d32a6182200f
+ONNX Runtime: https://github.com/microsoft/onnxruntime
+FreeTTS: https://freetts.sourceforge.io/

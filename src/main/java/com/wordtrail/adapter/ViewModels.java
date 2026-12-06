@@ -123,15 +123,16 @@ public final class ViewModels {
 
     public static final class Quiz {
         public final String wordId;
+        public final String term;
         public final String prompt;
         public final List<String> options;
         public final String counter;
         public final String feedback;
         public final boolean answered;
         public final boolean finished;
-        public Quiz(String wordId, String prompt, List<String> options, String counter,
+        public Quiz(String wordId, String term, String prompt, List<String> options, String counter,
                     String feedback, boolean answered, boolean finished) {
-            this.wordId = wordId; this.prompt = prompt; this.options = List.copyOf(options);
+            this.wordId = wordId; this.term = term; this.prompt = prompt; this.options = List.copyOf(options);
             this.counter = counter; this.feedback = feedback; this.answered = answered; this.finished = finished;
         }
     }

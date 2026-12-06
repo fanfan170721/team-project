@@ -43,6 +43,10 @@ class PackageWindows {
         for (String required : List.of("WordTrail.exe", "app/wordtrail.jar", "runtime/bin/server/jvm.dll")) {
             if (!Files.isRegularFile(app.resolve(required))) { throw new IllegalStateException("Missing " + required); }
         }
+        Path java = Path.of(System.getProperty("java.home"), "bin", "java.exe");
+        int speech = new ProcessBuilder(java.toString(), "tools/InstallDesktopVoices.java",
+                app.resolve("app").resolve("voices").toString()).inheritIO().start().waitFor();
+        if (speech != 0) { throw new IllegalStateException("Could not package the offline English voices."); }
         System.out.println("Created " + app.resolve("WordTrail.exe"));
     }
 }

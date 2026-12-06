@@ -107,13 +107,14 @@ def preferred_senses(path, ranks):
     return selected
 
 
-def additions(base, ecdict, wordnet):
+def additions(base, ecdict, wordnet, levels=None):
     known = {row["term"].casefold() for row in base}
     used_glosses = {row["definition"].casefold() for row in base}
-    counts = Counter(row["level"] for row in base)
-    if any(level not in range(1, LEVELS + 1) or count > WORDS_PER_LEVEL for level, count in counts.items()):
-        raise ValueError("Base vocabulary exceeds a learning level's capacity.")
-    levels = [level for level in range(1, LEVELS + 1) for _ in range(WORDS_PER_LEVEL - counts[level])]
+    if levels is None:
+        counts = Counter(row["level"] for row in base)
+        if any(level not in range(1, LEVELS + 1) or count > WORDS_PER_LEVEL for level, count in counts.items()):
+            raise ValueError("Base vocabulary exceeds a learning level's capacity.")
+        levels = [level for level in range(1, LEVELS + 1) for _ in range(WORDS_PER_LEVEL - counts[level])]
     if not levels:
         return []
     ranks = frequency_ranks(ecdict, known)

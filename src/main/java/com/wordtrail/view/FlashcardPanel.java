@@ -16,6 +16,9 @@ final class FlashcardPanel extends JPanel implements Refreshable {
     private final AppController controller;
     private final UiTasks tasks;
     private final JComboBox<Ui.TopicOption> topic = Ui.topicSelector();
+    private final JLabel available = Ui.muted("", 12);
+    private java.util.Map<String, Long> topicSizes = java.util.Collections.emptyMap();
+    private int totalWords;
     private final JCheckBox reviewOnly = new JCheckBox("Use review list only");
     private final JLabel stage = Ui.muted("READY WHEN YOU ARE", 11);
     private final JLabel counter = Ui.muted("Start a deck to study.", 13);
@@ -36,6 +39,7 @@ final class FlashcardPanel extends JPanel implements Refreshable {
         this.tasks = tasks;
         JPanel page = Ui.page("Flashcards", "Recall the meaning, reveal it, then complete your review.");
         topic.setName("flash.topic");
+        available.setName("flash.pool");
         reviewOnly.setName("flash.reviewOnly");
         reviewOnly.setOpaque(false);
         reviewOnly.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
@@ -47,8 +51,10 @@ final class FlashcardPanel extends JPanel implements Refreshable {
         topicLabel.setLabelFor(topic);
         selections.add(topicLabel);
         selections.add(topic);
+        topic.addActionListener(event -> updateAvailable());
         selections.add(reviewOnly);
         filters.add(selections, BorderLayout.CENTER);
+        filters.add(available, BorderLayout.SOUTH);
         filters.add(start, BorderLayout.EAST);
 
         JPanel body = transparent(new BorderLayout(0, 12));
@@ -112,7 +118,20 @@ final class FlashcardPanel extends JPanel implements Refreshable {
 
     @Override
     public void refresh() {
-        tasks.run("Loading topics", () -> controller.browse(null, ""), library -> Ui.topics(topic, library.topics));
+        tasks.run("Loading topics", () -> controller.browse(null, ""), library -> {
+            totalWords = library.words.size();
+            topicSizes = library.words.stream().collect(java.util.stream.Collectors.groupingBy(
+                    word -> word.topic, java.util.stream.Collectors.counting()));
+            Ui.topics(topic, library.topics);
+            updateAvailable();
+        });
+    }
+
+    private void updateAvailable() {
+        String chosen = Ui.topic(topic);
+        long size = chosen == null ? totalWords : topicSizes.getOrDefault(chosen, 0L);
+        available.setText(java.text.NumberFormat.getIntegerInstance(java.util.Locale.ENGLISH).format(size)
+                + (size == 1 ? " word" : " words") + " in this pool");
     }
 
     private void render(ViewModels.Card card) {

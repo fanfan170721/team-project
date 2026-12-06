@@ -2,12 +2,12 @@
 
 ## English curriculum
 
-WordTrail ships 6,000 distinct English words, with 400 in each of 15 learning levels.
+The graded curriculum has 7,500 unique English words. The first 6,000 keep their original levels. A further 1,500 less frequent headwords extend Levels 13–15. Four additional starter words bring the shared vocabulary, flashcard and topic quiz pool to 7,504 distinct headwords.
 
 ### WordNet expansion
 
 **English definitions.** Princeton University's WordNet 3.0 supplies one English
-sense for each of the 4,872 added headwords. WordTrail displays the part of
+sense for each of the 6,372 added headwords. WordTrail displays the part of
 speech and synset offset under the definition. For example, `commute` uses the
 verb sense `commute%2:38:00::`, stored at offset `02061846` in `dict/data.verb`.
 [WordNet 3.0 database archive](https://wordnetcode.princeton.edu/3.0/WNdb-3.0.tar.gz) ·
@@ -20,7 +20,7 @@ frequency rankings from ECDICT revision `ab22ad36302cafc6349a050e2b6089485520805
 Added terms with lower combined ranks fill the earlier available places.
 Levels are project-defined learning groups. Each added row in
 [`english-study-wordnet.json`](../src/main/resources/english-study-wordnet.json)
-records its WordNet sense key and both source ranks.
+records its WordNet sense key and both source ranks. The next 1,500 rows and the complete topic index are in [english-study-topics.json](../src/main/resources/english-study-topics.json). The theme builder maps WordNet lexicographer file numbers to reading topics, matches older glosses to senses and groups common classroom terms such as technology and travel across parts of speech. For 13 multi-sense words, a topic card uses a matching WordNet definition and cites its source synset. For example the technology card for *mouse* describes a pointing device. The original graded definitions remain available in the word bank. [WordNet lexicographer files](https://wordnet.princeton.edu/documentation/lexnames5wn)
 [ECDICT field descriptions](https://github.com/skywind3000/ECDICT/blob/ab22ad36302cafc6349a050e2b60894855208055/README.md) ·
 [Pinned source CSV](https://raw.githubusercontent.com/skywind3000/ECDICT/ab22ad36302cafc6349a050e2b60894855208055/ecdict.csv) ·
 [ECDICT MIT license](../src/main/resources/licenses/ECDICT-LICENSE.txt)
@@ -43,19 +43,11 @@ license notices ship with the app.
 [Project glosses](../tools/english-gloss-overrides.json) ·
 [Rebuild instructions](LEARNING_RESOURCES.md#expanded-english-bank)
 
-## Recordings
+## Offline voices
 
-The [Dictionary API](https://dictionaryapi.dev/) returns audio URLs and attribution.
-Recordings are fetched only after a user chooses Listen. The UI retains provider
-source/license details and the actual available accent. Commons recovery reads
-the stated source page's metadata. A recording's license is separate from the API
-and from the application's code license. Runtime recordings are not bundled.
+The Windows build uses the existing Piper engine. The American voice is LJ Speech, trained on a public-domain English speech corpus. The British voice is Southern English Female, trained on OpenSLR 83 (CC BY-SA 4.0). Each pronunciation is synthesized locally from its spelling. The standalone Java app uses the FreeTTS CMU Kevin voice. The application displays the accent and engine actually used.
 
-English Wiktionary also indexes original Wikimedia Commons recordings. WordTrail verifies the English filename against the selected headword, and displays the file's speaker or source page and license. [Wiktionary entry for escalate](https://en.wiktionary.org/wiki/escalate) · [Commons recording by Vealhurl](https://commons.wikimedia.org/wiki/File:LL-Q1860_%28eng%29-Vealhurl-escalate.wav)
-
-The unmodified test fixture has its own
-[creator, source and CC BY 3.0 US attribution](../src/test/resources/audio/ATTRIBUTION.txt).
-It is used for silent decoder verification and is not auto-played.
+[Piper release](https://github.com/rhasspy/piper/releases/tag/2023.11.14-2) · [US model card](https://huggingface.co/rhasspy/piper-voices/blob/a6a610ca99eea18a5730d7db5b46ad129b80d5ac/en/en_US/ljspeech/medium/MODEL_CARD) · [UK model card](https://huggingface.co/rhasspy/piper-voices/blob/a6a610ca99eea18a5730d7db5b46ad129b80d5ac/en/en_GB/southern_english_female/low/MODEL_CARD) · [FreeTTS](https://freetts.sourceforge.io/) · [Distributed notices](../src/main/resources/licenses/speech/NOTICE.txt)
 
 ## Audio libraries
 

@@ -51,6 +51,7 @@ final class PronunciationControls extends JPanel {
             revalidate();
             controller.speak(word, (String) accent.getSelectedItem(), message -> {
                 status.setText(message);
+                status.setToolTipText(message);
                 status.setCaretPosition(0);
             });
         });

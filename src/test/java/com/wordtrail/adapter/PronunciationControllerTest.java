@@ -68,7 +68,7 @@ class PronunciationControllerTest {
             controller.speak("new", "en-GB", displayed::add);
             assertTrue(newQueued.await(3, TimeUnit.SECONDS));
             callbacks.forEach(Runnable::run);
-            assertEquals(List.of("Finished. Recorded voice: en-GB | new | CC0"), displayed);
+            assertEquals(List.of("Finished. Voice: en-GB | new | CC0"), displayed);
         }
         displayed.clear();
         callbacks.forEach(Runnable::run);
@@ -85,9 +85,9 @@ class PronunciationControllerTest {
         presenter.finished(recording);
         presenter.unavailable();
         presenter.playbackFailed();
-        assertEquals(List.of("Select a word of at most 100 characters.", "Loading recorded pronunciation...",
-                "Recorded voice: en-GB | Reader | CC BY 3.0", "Finished. Recorded voice: en-GB | Reader | CC BY 3.0",
-                "No recording could be loaded. Check your connection and try Listen again.",
-                "Recording downloaded, but playback failed. Check the selected sound output and try Listen again."), displayed);
+        assertEquals(List.of("Select or type a word to hear it.", "Generating speech on this device...",
+                "Voice: en-GB | Reader | CC BY 3.0", "Finished. Voice: en-GB | Reader | CC BY 3.0",
+                "The voice could not generate audio. Try Listen again.",
+                "Audio was generated. Check the selected sound output and try Listen again."), displayed);
     }
 }

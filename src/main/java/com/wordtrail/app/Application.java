@@ -78,7 +78,7 @@ public final class Application implements AutoCloseable {
                 new CatalogController(catalog, personal::progress, new CatalogPresenter()),
                 new FlashcardController(new FlashcardInteractor(store, store, session, clock, new Random()),
                         review, new FlashcardPresenter()),
-                new QuizController(new QuizInteractor(store, store, session, clock, new Random(), curriculum), new QuizPresenter()),
+                new QuizController(new QuizInteractor(store, store, session, clock, new Random()), new QuizPresenter()),
                 new ReviewController(review, catalog, personal::progress, new ReviewPresenter()),
                 new ProgressController(new ProgressInteractor(store, store, session, clock),
                         new ProgressPresenter(clock.getZone())),
@@ -87,7 +87,7 @@ public final class Application implements AutoCloseable {
                 personal, export);
         controller.setBackup(new com.wordtrail.adapter.BackupController(new BackupInteractor(store, session)));
         controller.setAudio(new com.wordtrail.adapter.PronunciationController(new PronunciationInteractor(
-                new com.wordtrail.data.DictionaryPronunciationClient(), new com.wordtrail.data.JLayerAudioPlayer()),
+                new com.wordtrail.data.OfflinePronunciationClient(), new com.wordtrail.data.JLayerAudioPlayer()),
                 javax.swing.SwingUtilities::invokeLater));
         com.wordtrail.adapter.EssayReviewPresenter essayPresenter = new com.wordtrail.adapter.EssayReviewPresenter();
         controller.setEssay(new com.wordtrail.adapter.EssayReviewController(

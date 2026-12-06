@@ -63,8 +63,7 @@ merely answering some questions.
 - **Extensions:** Incomplete results cannot be adopted. Reapplying the same result
   does not create another round. A failed save preserves the original round.
 
-The bank contains **6,000 English words across 15 learning levels**, with 400 at
-each level. All 1,128 original entries retain their IDs, levels and meanings.
+The bank contains **7,500 English words across 15 learning levels**. Levels 1–12 each contain 400 words, and Levels 13–15 each contain 900. The previous 6,000 entries retain their identifiers, levels and meanings.
 The manual level guide groups practice by reading context. Levels 1–3 cover everyday routines, 4–7 everyday articles and school texts, 8–10 examples from English-language middle-school science and social studies, 11–13 high-school subject reading, and 14–15 academic or specialist writing. The reading contexts illustrate the bands. The project has no calibrated school-grade or CEFR equivalences.
 ![Adaptive placement at Level 8](images/adaptive-placement.png)
 

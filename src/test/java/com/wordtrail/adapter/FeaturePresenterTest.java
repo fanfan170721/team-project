@@ -68,10 +68,10 @@ class FeaturePresenterTest {
         QuizPresenter presenter = new QuizPresenter();
         List<String> choices = List.of("first", "second", "third", "fourth");
         ViewModels.Quiz pending = presenter.quiz(new QuizUseCase.Question(
-                "word", "Prompt", choices, 1, 2, false, false, -1, -1, 0));
+                "word", "word", "Prompt", choices, 1, 2, false, false, -1, -1, 0));
         assertEquals("", pending.feedback);
         ViewModels.Quiz finished = presenter.quiz(new QuizUseCase.Question(
-                "word", "Prompt", choices, 2, 2, true, true, 0, 1, 1));
+                "word", "word", "Prompt", choices, 2, 2, true, true, 0, 1, 1));
         assertTrue(finished.feedback.contains("Correct answer: second"));
         assertTrue(finished.feedback.contains("1 / 2 (50%)"));
         assertTrue(finished.finished);

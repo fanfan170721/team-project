@@ -27,7 +27,10 @@ final class QuizPanel extends JPanel implements Refreshable {
     private final AppController controller;
     private final UiTasks tasks;
     private final JComboBox<Ui.TopicOption> topic = Ui.topicSelector();
-    private final JSpinner count = new JSpinner(new SpinnerNumberModel(5, 1, 20, 1));
+    private final JLabel available = Ui.muted("", 12);
+    private java.util.Map<String, Long> topicSizes = java.util.Collections.emptyMap();
+    private int totalWords;
+    private final JSpinner count = new JSpinner(new SpinnerNumberModel(10, 1, com.wordtrail.usecase.QuizUseCase.MAX_QUESTIONS, 1));
     private final JLabel counter = Ui.muted("Start a quiz when you are ready.", 13);
     private final JTextArea prompt = Ui.display("Choose a topic to test your vocabulary.");
     private final JRadioButton[] choices = new JRadioButton[4];
@@ -38,14 +41,17 @@ final class QuizPanel extends JPanel implements Refreshable {
     private final JButton submit = Ui.primaryButton("quiz.submit", "Submit answer");
     private final JButton next = Ui.primaryButton("quiz.next", "Next question");
     private final JButton save = Ui.button("quiz.save", "Save this word for review");
+    private final PronunciationControls audio;
     private String currentWordId;
 
     QuizPanel(AppController controller, UiTasks tasks) {
         super(new BorderLayout());
         this.controller = controller;
         this.tasks = tasks;
+        audio = new PronunciationControls(controller.audio());
         JPanel page = Ui.page("Quiz", "Choose the meaning. Build confidence, one word at a time.");
         topic.setName("quiz.topic");
+        available.setName("quiz.pool");
         count.setName("quiz.count");
         JButton start = Ui.button("quiz.start", "Start / restart quiz");
         JPanel filters = Ui.surface(new BorderLayout(12, 0), 10);
@@ -56,9 +62,11 @@ final class QuizPanel extends JPanel implements Refreshable {
         countLabel.setLabelFor(count);
         selections.add(topicLabel);
         selections.add(topic);
+        topic.addActionListener(event -> updateAvailable());
         selections.add(countLabel);
         selections.add(count);
         filters.add(selections, BorderLayout.CENTER);
+        filters.add(available, BorderLayout.SOUTH);
         filters.add(start, BorderLayout.EAST);
         JPanel body = transparent(new BorderLayout(0, 10));
         body.add(filters, BorderLayout.NORTH);
@@ -69,7 +77,10 @@ final class QuizPanel extends JPanel implements Refreshable {
         prompt.setName("quiz.prompt");
         prompt.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
         prompt.setRows(2);
-        heading.add(counter, BorderLayout.NORTH);
+        JPanel questionTools = transparent(new BorderLayout(8, 0));
+        questionTools.add(counter, BorderLayout.WEST);
+        questionTools.add(audio, BorderLayout.EAST);
+        heading.add(questionTools, BorderLayout.NORTH);
         heading.add(Ui.scroll(prompt), BorderLayout.CENTER);
         question.add(heading, BorderLayout.NORTH);
         JPanel options = transparent(new GridLayout(2, 2, 8, 8));
@@ -164,11 +175,25 @@ final class QuizPanel extends JPanel implements Refreshable {
 
     @Override
     public void refresh() {
-        tasks.run("Loading topics", () -> controller.browse(null, ""), library -> Ui.topics(topic, library.topics));
+        tasks.run("Loading topics", () -> controller.browse(null, ""), library -> {
+            totalWords = library.words.size();
+            topicSizes = library.words.stream().collect(java.util.stream.Collectors.groupingBy(
+                    word -> word.topic, java.util.stream.Collectors.counting()));
+            Ui.topics(topic, library.topics);
+            updateAvailable();
+        });
+    }
+
+    private void updateAvailable() {
+        String chosen = Ui.topic(topic);
+        long size = chosen == null ? totalWords : topicSizes.getOrDefault(chosen, 0L);
+        available.setText(java.text.NumberFormat.getIntegerInstance(java.util.Locale.ENGLISH).format(size)
+                + (size == 1 ? " word" : " words") + " in this pool");
     }
 
     private void render(ViewModels.Quiz quiz) {
         currentWordId = quiz.wordId;
+        audio.word(quiz.term);
         counter.setText(quiz.counter);
         prompt.setText(quiz.prompt);
         prompt.setCaretPosition(0);

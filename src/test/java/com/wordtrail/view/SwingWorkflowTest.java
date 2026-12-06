@@ -48,6 +48,30 @@ class SwingWorkflowTest {
         panel = edt(() -> { AppPanel root = new AppPanel(application.controller()); root.setSize(1080, 780); layout(root); return root; });
     }
 
+    @Test void expandedTopicsShowTheirPoolSizesAndStartRealQuizzesAndDecks() throws Exception {
+        authenticate("admin", true);
+        assertEquals(23, edt(() -> topicSelector("library.topic").getItemCount()));
+        String topic = "Technology";
+        int pool = application.controller().browse(topic, "").words.size();
+        assertTrue(pool > 40);
+        tab(1);
+        edt(() -> { Ui.selectTopic(topicSelector("flash.topic"), topic); return null; });
+        assertEquals(pool + " words in this pool", edt(() -> component("flash.pool", JLabel.class).getText()));
+        click("flash.start");
+        assertTrue(edt(() -> component("flash.counter", JLabel.class).getText()).contains("of " + pool));
+        snapshot("topic-flashcards");
+        tab(2);
+        edt(() -> {
+            Ui.selectTopic(topicSelector("quiz.topic"), topic);
+            component("quiz.count", JSpinner.class).setValue(100);
+            return null;
+        });
+        assertEquals(pool + " words in this pool", edt(() -> component("quiz.pool", JLabel.class).getText()));
+        click("quiz.start");
+        assertEquals("Question 1 of " + pool, edt(() -> component("quiz.counter", JLabel.class).getText()));
+        snapshot("topic-quiz");
+    }
+
     @Test void allSevenStoriesWorkThroughTheUIAndSurviveRestart() throws Exception {
         authenticate("admin", true);
         assertHomeTabs(true);
@@ -110,7 +134,7 @@ class SwingWorkflowTest {
         assertTrue(edt(() -> component("quiz.feedback", JTextArea.class).getText()).contains("1 / 1 (100%)"));
         snapshot("05-quiz");
         tab(4);
-        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 17"));
+        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 7505"));
         assertEquals(2, edt(() -> component("progress.history", JTable.class).getRowCount()));
         snapshot("06-progress");
         click("account.logout");
@@ -128,7 +152,7 @@ class SwingWorkflowTest {
         assertEquals(1, edt(() -> component("review.table", JTable.class).getRowCount()));
         tab(4);
         assertEquals(2, edt(() -> component("progress.history", JTable.class).getRowCount()));
-        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 17"));
+        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 7505"));
     }
 
     @Test void mismatchedPasswordsShowAnErrorAndDoNotLeaveTheUIBusy() throws Exception {
@@ -148,7 +172,7 @@ class SwingWorkflowTest {
         text("library.editor.definition", "A fortunate discovery.");
         text("library.editor.example", "A moment of serendipity.");
         snapshot("07-personal-editor"); click("library.editor.save");
-        assertEquals(17, edt(() -> component("library.table", JTable.class).getRowCount()));
+        assertEquals(7505, edt(() -> component("library.table", JTable.class).getRowCount()));
         text("library.search", "serendipity"); click("library.find");
         click("library.edit"); text("library.editor.definition", "My lucky discovery."); click("library.editor.save");
         text("library.search", "serendipity"); click("library.find");
@@ -233,7 +257,7 @@ class SwingWorkflowTest {
         assertEquals("A fortunate discovery.",
                 edt(() -> component("library.editor.definition", JTextArea.class).getText()));
         assertTrue(edt(() -> visibleInTree(component("library.editor.save", JButton.class))));
-        assertEquals(16, edt(() -> component("library.table", JTable.class).getRowCount()));
+        assertEquals(7504, edt(() -> component("library.table", JTable.class).getRowCount()));
 
         text("library.editor.term", "serendipity");
         click("library.editor.save");
@@ -263,7 +287,7 @@ class SwingWorkflowTest {
 
     @Test void librarySummaryFollowsSelectionAndClearsAfterAnEmptySearch() throws Exception {
         authenticate("admin", true);
-        assertEquals("16 words shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
+        assertEquals("7504 words shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
         String selected = edt(() -> {
             JTable table = component("library.table", JTable.class);
             table.getRowSorter().setSortKeys(List.of(new RowSorter.SortKey(0, SortOrder.DESCENDING)));
@@ -273,7 +297,7 @@ class SwingWorkflowTest {
         assertEquals(selected, edt(() -> component("library.selectedTerm", JLabel.class).getText()));
 
         text("library.search", "climate"); click("library.find");
-        assertEquals("1 word shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
+        assertEquals("3 words shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
         assertEquals("climate", edt(() -> component("library.selectedTerm", JLabel.class).getText()));
         assertTrue(edt(() -> component("library.selectedMeta", JLabel.class).getText()).contains("Nature"));
         click("library.save"); tab(3);

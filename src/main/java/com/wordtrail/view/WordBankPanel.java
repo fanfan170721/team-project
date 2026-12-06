@@ -30,14 +30,14 @@ final class WordBankPanel extends JPanel {
         filters.add(search,BorderLayout.CENTER); filters.add(count,BorderLayout.EAST);
         add(filters,BorderLayout.NORTH);
         JScrollPane scroll=Ui.scroll(table); scroll.setColumnHeaderView(table.getTableHeader()); add(scroll);
-        JTextArea meaning=Ui.display("Select a word to read its definition or play its recorded pronunciation.");
+        JTextArea meaning=Ui.display("Select a word, or type any English word to hear it.");
         meaning.setName("bank.meaning"); meaning.setRows(3);
         PronunciationControls audio=new PronunciationControls(pronunciation);
         JPanel detail=new JPanel(new BorderLayout(0,4)); detail.setOpaque(false);
         detail.add(Ui.scroll(meaning)); detail.add(audio,BorderLayout.SOUTH); add(detail,BorderLayout.SOUTH);
         table.getSelectionModel().addListSelectionListener(event->{
             int selected=table.getSelectedRow();
-            if(selected<0) { meaning.setText("Select a word."); audio.word(""); return; }
+            if(selected<0) { audio.word(search.getText().strip()); return; }
             int row=table.convertRowIndexToModel(selected);
             String term=(String)rows.getValueAt(row,0);
             meaning.setText(term+" · L"+rows.getValueAt(row,1)+"\n"+rows.getValueAt(row,2)
@@ -48,6 +48,11 @@ final class WordBankPanel extends JPanel {
             private void apply() {
                 sorter.setRowFilter(RowFilter.regexFilter("(?i)"+Pattern.quote(search.getText().strip()),0,2));
                 count.setText(table.getRowCount()+" / "+rows.getRowCount()+" words");
+                table.clearSelection();
+                String typed = search.getText().strip();
+                meaning.setText(typed.isEmpty() ? "Select a word, or type any English word to hear it."
+                        : "Listen to your spelling: " + typed + "\nSelect a result to read its definition.");
+                audio.word(typed);
             }
             public void insertUpdate(DocumentEvent event) { apply(); }
             public void removeUpdate(DocumentEvent event) { apply(); }

@@ -20,7 +20,7 @@ public final class PronunciationInteractor implements PronunciationUseCase {
         if (cancelled.getAsBoolean()) {
             return;
         }
-        if (word == null || word.isBlank() || word.length() > 100) {
+        if (word == null || word.isBlank()) {
             output.invalidWord();
             return;
         }

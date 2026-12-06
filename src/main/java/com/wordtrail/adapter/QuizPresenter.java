@@ -14,7 +14,7 @@ public final class QuizPresenter {
             feedback += "\nQuiz complete: " + question.score + " / " + question.total + " ("
                     + Math.round(100.0 * question.score / question.total) + "%). Saved to your progress.";
         }
-        return new ViewModels.Quiz(question.wordId, question.prompt, question.options,
+        return new ViewModels.Quiz(question.wordId, question.term, question.prompt, question.options,
                 "Question " + question.position + " of " + question.total, feedback, question.answered, question.finished);
     }
 }

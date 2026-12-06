@@ -170,6 +170,15 @@ class StudyInteractorTest {
         assertEquals(1, store.getProgress("allen").getAttempts().size());
     }
 
+    private void assertMasteredWordsAccessible(int count) {
+        var mastered = store.getStudy("allen").mastered;
+        var visible = ContentQueries.visibleWords(store, store.getProgress("allen")).stream()
+                .map(com.wordtrail.entity.VocabularyWord::getId).collect(java.util.stream.Collectors.toSet());
+        assertEquals(count, mastered.size());
+        assertTrue(study.curriculum().stream().filter(word -> mastered.contains(word.id))
+                .allMatch(word -> visible.contains(word.libraryId)));
+    }
+
     @Test void knownWordsDoNotInflateNetNewGoalsAndReplayNeverInflatesPractice() {
         study.goal(50);
         study.start();
@@ -198,13 +207,13 @@ class StudyInteractorTest {
         complete();
         assertEquals(35, store.getStudy("allen").learned);
         assertEquals(40, store.getStudy("allen").practiced);
-        assertEquals(40, store.getProgress("allen").getPersonalWords().size());
+        assertMasteredWordsAccessible(40);
         study.start();
         complete();
         study.start();
         complete();
         assertEquals(55, store.getStudy("allen").learned);
-        assertEquals(60, store.getProgress("allen").getPersonalWords().size());
+        assertMasteredWordsAccessible(60);
     }
 
     @Test void everyKnownWordCanCompleteWithoutAnswerAndDoubleCompletionIsRejected() {

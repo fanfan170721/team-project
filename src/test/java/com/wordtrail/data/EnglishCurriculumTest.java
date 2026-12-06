@@ -6,11 +6,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class EnglishCurriculumTest {
     @Test void bankIsEnglishDiverseAndKeepsEveryLegacyIdentifierAndMeaning() throws Exception {
         List<CurriculumWord> bank=StudyContent.load();
-        assertEquals(6000,bank.size());
+        assertEquals(7500,bank.size());
         assertEquals(bank.size(),bank.stream().map(q->q.term.toLowerCase()).distinct().count());
         for(int level=1;level<=15;level++) {
             int chosen=level;
-            assertEquals(400,bank.stream().filter(q->q.level==chosen).count(),"Level "+level);
+            assertEquals(chosen < 13 ? 400 : 900,bank.stream().filter(q->q.level==chosen).count(),"Level "+level);
         }
         for(CurriculumWord word:bank) {
             assertFalse(word.definition.matches(".*[\\u3400-\\u9fff].*"));
@@ -46,7 +46,7 @@ class EnglishCurriculumTest {
             }
         }
         List<CurriculumWord> additions = bank.subList(1128, bank.size());
-        assertEquals(4872, additions.size());
+        assertEquals(6372, additions.size());
         for (CurriculumWord item : additions) {
             assertEquals("wordnet30-" + item.term, item.id);
             assertTrue(item.source.matches("Princeton WordNet 3[.]0 \\((noun|verb|adjective|adverb) [0-9]{8}\\)"), item.id);

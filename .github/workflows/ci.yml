@@ -28,8 +28,8 @@ jobs:
         run: java "-Djava.awt.headless=true" -jar target/wordtrail.jar --help
       - name: Check packaged application offline
         run: java tools/CheckPackage.java target/wordtrail.jar target/package-check
-      - name: Decode packaged recording silently
-        run: java -cp target/wordtrail.jar tools/CheckRecordedPronunciation.java src/test/resources/audio/hello-uk.ogg
+      - name: Synthesize an out-of-bank spelling offline without opening a speaker
+        run: java -cp target/wordtrail.jar tools/CheckRecordedPronunciation.java --word glimmerphonic
       - name: Check package evidence failure handling
         run: java tools/TestPackageCheck.java target/wordtrail.jar target/package-check-regressions
       - name: Check Windows launcher behavior
@@ -73,6 +73,14 @@ jobs:
           if ($help.ExitCode -ne 0) { throw "Packaged launcher help failed with exit code $($help.ExitCode)." }
           $invalid = Start-Process -FilePath $launcher -ArgumentList '--invalid-argument' -WindowStyle Hidden -PassThru -Wait
           if ($invalid.ExitCode -ne 2) { throw "Packaged launcher did not report the invalid argument." }
+      - name: Verify bundled American and British speech without an output device
+        if: matrix.os == 'windows-latest' && matrix.java == '17'
+        shell: pwsh
+        run: |
+          java -cp target/windows/WordTrail/app/wordtrail.jar tools/CheckRecordedPronunciation.java --word glimmerphonic en-US target/windows/WordTrail/app/voices
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          java -cp target/windows/WordTrail/app/wordtrail.jar tools/CheckRecordedPronunciation.java --word photosynthesizer en-GB target/windows/WordTrail/app/voices
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Save Windows desktop app
         if: matrix.os == 'windows-latest' && matrix.java == '17'
         uses: actions/upload-artifact@v4

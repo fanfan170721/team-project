@@ -10,9 +10,4 @@ final class RecordingFormat {
                 && bytes[8] == 'W' && bytes[9] == 'A' && bytes[10] == 'V' && bytes[11] == 'E';
         return ogg || wave;
     }
-
-    static boolean supported(byte[] bytes) {
-        return sampled(bytes) || (bytes.length >= 4 && ((bytes[0] == 'I' && bytes[1] == 'D' && bytes[2] == '3')
-                || ((bytes[0] & 0xff) == 0xff && (bytes[1] & 0xe0) == 0xe0)));
-    }
 }

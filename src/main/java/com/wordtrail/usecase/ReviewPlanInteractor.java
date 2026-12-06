@@ -60,7 +60,15 @@ public final class ReviewPlanInteractor implements ReviewPlanInputBoundary {
 
         LocalDate today = LocalDate.now(clock);
         String selectedTopic = topic == null ? "" : topic.strip();
+        // Keep unstarted catalogue entries out of a learner's personal due list.
+        java.util.Set<String> engaged = new java.util.HashSet<>(history.getStudiedWordIds());
+        engaged.addAll(history.getReviewWordIds());
+        engaged.addAll(history.getDefinitions().keySet());
+        engaged.addAll(history.getReviewCounts().keySet());
+        engaged.addAll(history.getLastReviewed().keySet());
+        history.getPersonalWords().forEach(word -> engaged.add(word.getId()));
         List<ReviewPlanEntry> entries = words.stream()
+                .filter(word -> !word.getId().startsWith("guided-") || engaged.contains(word.getId()))
                 .filter(word -> selectedTopic.isEmpty() || word.getTopic().equalsIgnoreCase(selectedTopic))
                 .map(word -> schedule(word, history, today))
                 .filter(entry -> !entry.dueDate.isAfter(today))

@@ -2,7 +2,7 @@
 
 Zidong Yuan leads four supporting use cases in PR #17. The guided-study guide
 specifies [UC-11 and UC-12](GUIDED_STUDY.md). This document specifies
-[UC-13 recorded pronunciation](#uc-13-recorded-pronunciation) and
+[UC-13 offline pronunciation](#uc-13-offline-pronunciation) and
 [UC-14 backup and restore](#uc-14-back-up-and-restore-learning). The team MVP
 and its three individual leads are documented below.
 
@@ -80,7 +80,7 @@ implemented supporting account operations. Sign-in itself does not create an acc
 
 - **Primary actor:** Signed-in learner.
 - **Preconditions:** The chosen topic has eligible questions.
-- **Trigger:** The learner requests a quiz of 1–20 questions.
+- **Trigger:** The learner requests a quiz of 1–100 questions.
 - **Success outcome:** The learner receives feedback and one saved final result.
 - **Main success scenario:**
   1. The learner chooses a topic and requested question count.
@@ -239,27 +239,13 @@ private definitions, account isolation, empty/failure states and identical saved
 progress after repeated plan generation. Automated tests run headlessly; they
 are not evidence of a completed personal desktop or TA demonstration.
 
-## UC-13 Recorded pronunciation
+## UC-13 Offline pronunciation
 
-**Primary actor.** A signed-in learner studying a selected word.
-**Preconditions.** A word is selected in Vocabulary, Review later, Flashcards, a
-guided question or the word bank on the home screen.
-**Trigger.** The learner requests the selected word's recorded pronunciation.
-**Success outcome.** The learner hears one recording with its actual accent, source and
-license. Their answer, saved word and study progress stay as they were.
+**Primary actor.** A learner who wants to hear a selected or typed English word.
 
-1. Select a word and, optionally, change the US or UK preference.
-2. Click **Listen**. WordTrail checks the dictionary and, if needed, matches the exact English word against recordings on Wiktionary.
-3. Read the attribution while the recording plays. When it ends, the status shows
-   completion with the same attribution.
-
-**Alternatives and failures.**
-
-- **2a.** If only a different accent is available, the status names the accent actually played.
-- **2b–3a.** Click **Stop**, change words or screens, sign out or close the window to cancel.
-  Starting another recording replaces the previous request. A late result from
-  that request cannot overwrite the new word's status.
-- **2c–3b.** If neither source supplies audio, WordTrail suggests checking the connection. A decoding or sound-device failure gets a playback message. The learner can retry with **Listen**.
+1. Choose a word in Vocabulary, Review later, Flashcards, Quiz, guided study or the word bank. A new spelling can also be entered in the word bank.
+2. Choose an accent and click **Listen**. The Windows build synthesizes the spelling locally using the selected US or UK voice. The standalone Java voice produces US English.
+3. The app plays the result, reports the actual voice and preserves the learner's place. **Stop**, selecting a different word or leaving the screen cancels playback. A sound-device error can be retried after checking the output device.
 
 ## UC-14 Back up and restore learning
 

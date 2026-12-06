@@ -1,6 +1,6 @@
 package com.wordtrail.entity;
 
-/** A recorded pronunciation with its actual accent and source attribution. */
+/** A playable pronunciation and the voice or source that produced it. */
 public final class PronunciationClip {
     private final byte[] audio;
     private final String accent;

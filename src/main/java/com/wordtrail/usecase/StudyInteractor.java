@@ -185,8 +185,10 @@ public final class StudyInteractor implements StudyInputBoundary {
                 if (state.mastered.add(word.id) && !round.known.contains(index)) {
                     round.netNew++;
                 }
-                String id = "guided-" + word.id;
-                if (learning.getPersonalWords().stream().noneMatch(existing -> existing.getId().equals(id))) {
+                String legacyId = "guided-" + word.id;
+                boolean hasPrivateCopy = learning.getPersonalWords().stream().anyMatch(w -> w.getId().equals(legacyId));
+                String id = hasPrivateCopy ? legacyId : bank.libraryId(word);
+                if (!hasPrivateCopy && id.equals(legacyId)) {
                     learning = learning.withPersonalWord(new VocabularyWord(id, word.term, "Level " + word.level,
                             word.definition, "", "WordTrail English curriculum; see bundled content credits"));
                 }

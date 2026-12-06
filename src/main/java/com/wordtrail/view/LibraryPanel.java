@@ -9,7 +9,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.LayoutManager;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -25,7 +24,7 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowSorter;
 import javax.swing.SortOrder;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableRowSorter;
 
 /** Vocabulary browser and saved review list, sharing the same selection workflow. */
@@ -38,20 +37,30 @@ final class LibraryPanel extends JPanel implements Refreshable {
     private final JTextField search = Ui.field("library.search", 18);
     private final JComboBox<String> order = new JComboBox<>(new String[]{
         "Word A-Z", "Reviews: low to high", "Reviews: high to low", "Recently reviewed"});
-    private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"Word", "Topic", "Definition", "Saved", "Reviews", "Last reviewed"}, 0) {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
+    private List<ViewModels.Word> words = List.of();
+    private final AbstractTableModel model = new AbstractTableModel() {
+        private final String[] columns = {"Word", "Topic", "Definition", "Saved", "Reviews", "Last reviewed"};
+        @Override public int getColumnCount() { return columns.length; }
+        @Override public int getRowCount() { return words.size(); }
+        @Override public String getColumnName(int column) { return columns[column]; }
+        @Override public Object getValueAt(int row, int column) {
+            ViewModels.Word word = words.get(row);
+            switch (column) {
+                case 0: return word.term;
+                case 1: return word.topic;
+                case 2: return word.definition;
+                case 3: return word.saved ? "Yes" : "";
+                case 4: return word.reviewCount;
+                default: return word.reviewTime;
+            }
         }
-
         @Override
         public Class<?> getColumnClass(int column) {
             return column == 4 ? Integer.class : column == 5 ? ViewModels.ReviewTime.class : String.class;
         }
     };
     private final JTable table = new JTable(model);
-    private final TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(model);
+    private final TableRowSorter<AbstractTableModel> sorter = new TableRowSorter<>(model);
     private final JTextArea detail = Ui.display("Select a word to see its definition and example.");
     private final JLabel selectedTerm = Ui.heading("No word selected", 27);
     private final JLabel selectedMeta = Ui.muted("Choose a word from the list above.", 12);
@@ -60,7 +69,6 @@ final class LibraryPanel extends JPanel implements Refreshable {
     private final JButton save;
     private final JButton edit;
     private final JButton lookup;
-    private List<ViewModels.Word> words = new ArrayList<>();
     private boolean updating;
     private final CardLayout pages = new CardLayout();
     private final WordEditorPanel editor;
@@ -348,17 +356,17 @@ final class LibraryPanel extends JPanel implements Refreshable {
                     try {
                         Ui.topics(topic, library.topics);
                         table.clearSelection();
-                        model.setRowCount(0);
                         words = library.words;
+                        model.fireTableDataChanged();
                         resultCount.setText(words.size() + (words.size() == 1 ? " word shown" : " words shown"));
                         int selection = words.isEmpty() ? -1 : 0;
                         for (int i = 0; i < words.size(); i++) {
                             ViewModels.Word word = words.get(i);
-                            model.addRow(new Object[]{word.term, word.topic, word.definition, word.saved ? "Yes" : "",
-                                word.reviewCount, word.reviewTime});
-                            if (word.id.equals(selectedId)) {
+                            if (!query.isBlank() && word.term.equalsIgnoreCase(query.strip())) {
                                 selection = i;
+                                break;
                             }
+                            if (word.id.equals(selectedId)) { selection = i; }
                         }
                         if (selection >= 0) {
                             int row = table.convertRowIndexToView(selection);

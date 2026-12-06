@@ -18,14 +18,22 @@ final class StudyQuestionBank {
     final List<CurriculumWord> words;
     final int levels;
     private final Random random;
+    private final Map<String, String> libraryIds = new java.util.HashMap<>();
 
     StudyQuestionBank(List<? extends CurriculumWord> catalog, Random random) {
         if (catalog.size() < Round.SIZE) {
             throw new IllegalArgumentException("Guided study requires at least 20 words.");
         }
         words = List.copyOf(catalog);
+        words.forEach(word -> libraryIds.put(word.id, word.libraryId));
         levels = words.stream().mapToInt(q -> q.level).max().orElseThrow();
         this.random = random;
+    }
+
+    String libraryId(Question question) { return libraryIds.getOrDefault(question.id, question.libraryId); }
+
+    private String definition(CurriculumWord word, Map<String, String> edits) {
+        return edits.getOrDefault(word.libraryId, edits.getOrDefault("guided-" + word.id, word.definition));
     }
 
     void fillStudyRound(Round round, StudyState state, boolean replaced, Map<String, String> edits) {
@@ -58,13 +66,13 @@ final class StudyQuestionBank {
     private DefinitionChoices choices(Map<String, String> edits) {
         List<String> definitions = new ArrayList<>(words.size());
         for (CurriculumWord candidate : words) {
-            definitions.add(edits.getOrDefault("guided-" + candidate.id, candidate.definition));
+            definitions.add(definition(candidate, edits));
         }
         return new DefinitionChoices(definitions, random);
     }
 
     private void addQuestion(Round round, CurriculumWord word, Map<String, String> edits, DefinitionChoices choices) {
-        String correct = edits.getOrDefault("guided-" + word.id, word.definition);
+        String correct = definition(word, edits);
         List<String> options = choices.draw(correct, List.of());
         if (options.size() < 4) {
             throw new AppException("The word bank needs at least four distinct definitions.");

@@ -67,7 +67,10 @@ class StudyPanelWorkflowTest {
         click("home.words");
         edt(() -> {
             JTable words = (JTable) find("bank.table");
-            assertEquals(6000, words.getRowCount());
+            assertEquals(7500, words.getRowCount());
+            ((JTextField) find("bank.search")).setText("glimmerphonic");
+            assertEquals(0, words.getRowCount());
+            assertTrue(((JTextArea) find("bank.meaning")).getText().contains("Listen to your spelling: glimmerphonic"));
             ((JTextField) find("bank.search")).setText("homeomorphism");
             assertEquals(1, words.getRowCount());
             words.setRowSelectionInterval(0, 0);
@@ -138,7 +141,7 @@ class StudyPanelWorkflowTest {
         assertTrue(done.mistakes.contains("Unknown: 1"));
         assertTrue(done.mistakes.contains("Retests: 1"));
         assertEquals(1, app.controller().dashboard().quizRows.size());
-        assertEquals(36, app.controller().browse(null, "").words.size());
+        assertEquals(7504, app.controller().browse(null, "").words.size());
         Path csv = directory.resolve("guided.csv");
         assertTrue(app.controller().exportResults(csv.toString()).success);
         assertTrue(Files.readString(csv).contains("Guided study L1"));
