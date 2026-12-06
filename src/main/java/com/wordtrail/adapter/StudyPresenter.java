@@ -65,18 +65,21 @@ public final class StudyPresenter implements StudyOutputBoundary {
         view.title = Map.of("OVERVIEW", "Round overview", "LEARN", "Learn the words", "TEST", "Choose the meaning",
                 "REVIEW", "Relearn missed words", "COMPLETED", "Round complete", "SUPERSEDED", "Round replaced").get(round.phase);
         if ("ASSESSMENT".equals(round.mode)) { view.title = round.phase.equals("COMPLETED") ? "Placement result" : "Check my level"; }
-        view.total = round.pending.size();
+        view.total = "ASSESSMENT".equals(round.mode) ? Round.SIZE : round.pending.size();
         view.position = Math.min(round.position + 1, view.total);
         if ("OVERVIEW".equals(round.phase)) {
             view.heading = mode + " · Mark any words you already know.";
         } else if ("COMPLETED".equals(round.phase)) {
             view.heading = mode + " · Level " + round.level;
+        } else if ("ASSESSMENT".equals(round.mode)) {
+            int testedLevel = round.questions.get(round.pending.get(round.position)).level;
+            view.heading = "Adaptive placement · Question " + view.position + " / " + view.total + " · Level " + testedLevel;
         } else {
             view.heading = mode + " · Pass " + round.pass + " · " + view.position + " / " + view.total;
         }
         view.result = round.mode.equals("ASSESSMENT") ? "Score: " + round.firstCorrect
-                + " / 20. Recommended sample level: L" + round.level
-                + ".\nThis is a small sample placement, not a standardized language test."
+                + " / 20. Recommended starting level: L" + round.level
+                + ".\nUse this level to choose your next practice words."
                 : "Round complete. New words learned: " + round.netNew
                 + ".\nAll 20 words are mastered; earlier mistakes remain in your notebook.";
         view.options = Collections.emptyList();

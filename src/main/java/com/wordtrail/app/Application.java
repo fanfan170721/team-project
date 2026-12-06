@@ -4,6 +4,7 @@ import com.wordtrail.adapter.AppController;
 import com.wordtrail.adapter.StudyController;
 import com.wordtrail.adapter.StudyPresenter;
 import com.wordtrail.data.StudyContent;
+import com.wordtrail.entity.CurriculumWord;
 import com.wordtrail.adapter.AuthController;
 import com.wordtrail.adapter.AuthPresenter;
 import com.wordtrail.adapter.CatalogController;
@@ -37,6 +38,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Random;
+import java.util.List;
 
 /** Composition root. Only this outer layer knows which adapters implement the ports. */
 public final class Application implements AutoCloseable {
@@ -53,6 +55,7 @@ public final class Application implements AutoCloseable {
                        com.wordtrail.usecase.port.EssayReviewGateway essayGateway) {
         store = new JsonFileStore(directory);
         SessionContext session = new SessionContext();
+        List<CurriculumWord> curriculum = StudyContent.load();
         CatalogUseCase catalog = new CatalogInteractor(store, store, dictionary, session);
         ReviewUseCase review = new ReviewInteractor(store, store, session);
         ReviewPlanViewModel reviewPlanViewModel = new ReviewPlanViewModel();
@@ -75,7 +78,7 @@ public final class Application implements AutoCloseable {
                 new CatalogController(catalog, personal::progress, new CatalogPresenter()),
                 new FlashcardController(new FlashcardInteractor(store, store, session, clock, new Random()),
                         review, new FlashcardPresenter()),
-                new QuizController(new QuizInteractor(store, store, session, clock, new Random()), new QuizPresenter()),
+                new QuizController(new QuizInteractor(store, store, session, clock, new Random(), curriculum), new QuizPresenter()),
                 new ReviewController(review, catalog, personal::progress, new ReviewPresenter()),
                 new ProgressController(new ProgressInteractor(store, store, session, clock),
                         new ProgressPresenter(clock.getZone())),
@@ -90,7 +93,7 @@ public final class Application implements AutoCloseable {
         controller.setEssay(new com.wordtrail.adapter.EssayReviewController(
                 new EssayReviewInteractor(session, essayGateway, essayPresenter), essayPresenter));
         StudyPresenter studyPresenter = new StudyPresenter();
-        controller.setStudy(new StudyController(new StudyInteractor(StudyContent.load(), store, store,
+        controller.setStudy(new StudyController(new StudyInteractor(curriculum, store, store,
                 session, clock, new Random(), studyPresenter), studyPresenter));
     }
 

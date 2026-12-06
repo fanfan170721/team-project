@@ -68,7 +68,10 @@ public final class Main {
                     catch (java.io.IOException ex) { Logger.getLogger(Main.class.getName()).log(Level.WARNING, "Could not close data lock", ex); }
                 }
             });
-            frame.pack(); frame.setMinimumSize(new java.awt.Dimension(950, 700));
+            frame.pack();
+            java.awt.Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            frame.setMinimumSize(new java.awt.Dimension(Math.min(680, usable.width), Math.min(440, usable.height)));
+            frame.setSize(Math.min(frame.getWidth(), usable.width), Math.min(frame.getHeight(), usable.height));
             frame.setLocationRelativeTo(null); frame.setVisible(true);
         });
     }

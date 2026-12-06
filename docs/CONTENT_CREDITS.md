@@ -51,6 +51,8 @@ source/license details and the actual available accent. Commons recovery reads
 the stated source page's metadata. A recording's license is separate from the API
 and from the application's code license. Runtime recordings are not bundled.
 
+English Wiktionary also indexes original Wikimedia Commons recordings. WordTrail verifies the English filename against the selected headword, and displays the file's speaker or source page and license. [Wiktionary entry for escalate](https://en.wiktionary.org/wiki/escalate) · [Commons recording by Vealhurl](https://commons.wikimedia.org/wiki/File:LL-Q1860_%28eng%29-Vealhurl-escalate.wav)
+
 The unmodified test fixture has its own
 [creator, source and CC BY 3.0 US attribution](../src/test/resources/audio/ATTRIBUTION.txt).
 It is used for silent decoder verification and is not auto-played.

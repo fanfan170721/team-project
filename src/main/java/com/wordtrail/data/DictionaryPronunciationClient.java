@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
@@ -38,6 +40,7 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
     private static final int CACHE_LIMIT = 8 * 1024 * 1024;
     private final URI endpoint;
     private final URI commonsApi;
+    private final URI wiktionaryApi;
     private final HttpClient http;
     private final Duration timeout;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -46,15 +49,12 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
 
     public DictionaryPronunciationClient() {
         this(DEFAULT_ENDPOINT, HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
-                .followRedirects(HttpClient.Redirect.NEVER).build(), Duration.ofSeconds(5));
+                .followRedirects(HttpClient.Redirect.NEVER).build(), Duration.ofSeconds(5),
+                URI.create("https://commons.wikimedia.org/w/api.php"), URI.create("https://en.wiktionary.org/w/api.php"));
     }
 
-    /** Package-level injection keeps automated tests on a loopback HTTP server. */
-    DictionaryPronunciationClient(URI endpoint, HttpClient http, Duration timeout) {
-        this(endpoint, http, timeout, URI.create("https://commons.wikimedia.org/w/api.php"));
-    }
-
-    DictionaryPronunciationClient(URI endpoint, HttpClient http, Duration timeout, URI commonsApi) {
+    DictionaryPronunciationClient(URI endpoint, HttpClient http, Duration timeout, URI commonsApi, URI wiktionaryApi) {
+        this.wiktionaryApi = wiktionaryApi;
         this.endpoint = endpoint;
         this.http = http;
         this.timeout = timeout;
@@ -67,9 +67,26 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
         synchronized (cache) {
             if (cache.containsKey(key)) return cache.get(key);
         }
-        URI lookup = endpoint.resolve(URLEncoder.encode(normalized, StandardCharsets.UTF_8).replace("+", "%20"));
-        byte[] json = download(lookup, JSON_LIMIT, "application/json");
-        List<Candidate> candidates = candidates(mapper.readTree(json));
+        PronunciationClip clip;
+        String title = URLEncoder.encode(normalized, StandardCharsets.UTF_8).replace("+", "%20");
+        try {
+            URI lookup = endpoint.resolve(title);
+            clip = fetchCandidates(candidates(mapper.readTree(download(lookup, JSON_LIMIT, "application/json"))),
+                    preferredAccent);
+        } catch (IOException firstFailure) {
+            try {
+                clip = fetchCandidates(wiktionaryRecordings(normalized, title), preferredAccent);
+            } catch (IOException secondFailure) {
+                firstFailure.addSuppressed(secondFailure);
+                throw firstFailure;
+            }
+        }
+        remember(key, clip, clip.audio().length);
+        return clip;
+    }
+
+    private PronunciationClip fetchCandidates(List<Candidate> candidates, String preferredAccent)
+            throws IOException, InterruptedException {
         candidates.sort(Comparator.comparingInt(candidate -> preference(candidate.accent, preferredAccent)));
         IOException failure = new IOException("No recorded pronunciation was returned for this word.");
         for (int i = 0; i < Math.min(3, candidates.size()); i++) {
@@ -82,7 +99,6 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
                 } catch (IOException unavailable) {
                     clip = originalRecording(candidate, unavailable);
                 }
-                remember(key, clip, clip.audio().length);
                 return clip;
             } catch (IOException unavailable) {
                 failure = unavailable;
@@ -92,8 +108,8 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
     }
 
     private byte[] audio(URI uri) throws IOException, InterruptedException {
-        byte[] bytes = download(uri, AUDIO_LIMIT, "audio/mpeg, audio/ogg, application/ogg");
-        if (!looksLikeAudio(bytes)) throw new IOException("The pronunciation response was not an MP3 or Ogg recording.");
+        byte[] bytes = download(uri, AUDIO_LIMIT, "audio/mpeg, audio/ogg, application/ogg, audio/wav, audio/x-wav");
+        if (!RecordingFormat.supported(bytes)) throw new IOException("The pronunciation response was not an MP3, Ogg or WAV recording.");
         return bytes;
     }
 
@@ -134,13 +150,13 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
     }
 
     private static String plainText(String value) {
-        return value.replaceAll("<[^>]*>", "").replace("&amp;", "&").replace("&quot;", "\"")
-                .replace("&#39;", "'").strip();
+        return value.replace("</li>", " ").replaceAll("<[^>]*>", "").replace("&amp;", "&")
+                .replace("&quot;", "\"").replace("&#39;", "'").replaceAll("\\s+", " ").strip();
     }
 
     private List<Candidate> candidates(JsonNode root) {
         List<Candidate> results = new ArrayList<>();
-        if (!root.isArray()) return results;
+        if (root == null || !root.isArray()) return results;
         for (JsonNode entry : root) {
             for (JsonNode phonetic : entry.path("phonetics")) {
                 String link = phonetic.path("audio").asText("");
@@ -162,8 +178,41 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
         return results;
     }
 
+    /** English Wiktionary indexes files by headword. Match the audio filename to both language and term. */
+    private List<Candidate> wiktionaryRecordings(String word, String encodedTitle) throws IOException, InterruptedException {
+        URI query = URI.create(wiktionaryApi + "?action=query&format=json&formatversion=2&redirects=1"
+                + "&generator=images&gimlimit=50&prop=imageinfo&iiprop=url%7Cextmetadata"
+                + "&iiextmetadatafilter=Artist%7CLicenseShortName%7CLicenseUrl&titles=" + encodedTitle);
+        JsonNode metadata = mapper.readTree(download(query, JSON_LIMIT, "application/json"));
+        List<Candidate> matches = new ArrayList<>();
+        String term = Pattern.quote(word.replace('_', ' '));
+        Pattern filename = Pattern.compile("^File:(?:En(?:-(us|uk|gb|au|ca|nz))?-(?:to )?"
+                + term + "|LL-Q1860 \\(eng\\)-[^-]+-" + term + ")\\.(?:wav|ogg|oga|mp3)$", Pattern.CASE_INSENSITIVE);
+        if (metadata == null) { return matches; }
+        for (JsonNode page : metadata.path("query").path("pages")) {
+            Matcher match = filename.matcher(page.path("title").asText("").replace('_', ' '));
+            if (!match.matches()) { continue; }
+            JsonNode info = page.path("imageinfo").path(0);
+            URI uri;
+            try { uri = URI.create(info.path("url").asText("")); }
+            catch (IllegalArgumentException invalid) { continue; }
+            if (!allowedAudio(uri)) { continue; }
+            JsonNode rights = info.path("extmetadata");
+            String artist = plainText(rights.path("Artist").path("value").asText(""));
+            String source = info.path("descriptionurl").asText(uri.toString());
+            String license = rights.path("LicenseShortName").path("value").asText("");
+            String url = rights.path("LicenseUrl").path("value").asText("");
+            if (!url.isBlank()) { license += " " + url; }
+            String region = match.group(1);
+            String accent = region == null ? "English (region unlisted)"
+                    : "en-" + (region.equalsIgnoreCase("uk") ? "GB" : region.toUpperCase(Locale.ROOT));
+            matches.add(new Candidate(uri, accent, artist.isEmpty() ? source : artist + " — " + source, license));
+        }
+        return matches;
+    }
+
     private boolean allowedAudio(URI uri) {
-        if (uri.getUserInfo() != null || uri.getFragment() != null) return false;
+        if (uri.getHost() == null || uri.getUserInfo() != null || uri.getFragment() != null) return false;
         if (!endpoint.equals(DEFAULT_ENDPOINT)) {
             return "http".equals(uri.getScheme()) && "127.0.0.1".equals(uri.getHost())
                     && uri.getHost().equals(endpoint.getHost()) && uri.getPort() == endpoint.getPort();
@@ -215,13 +264,6 @@ public final class DictionaryPronunciationClient implements PronunciationClient 
         if (path.contains("-uk.") || path.contains("-gb.") || path.contains("_gb_")) return "en-GB";
         if (path.contains("-au.") || path.contains("_au_")) return "en-AU";
         return "unknown";
-    }
-
-    private static boolean looksLikeAudio(byte[] bytes) {
-        if (bytes.length < 4) return false;
-        if (bytes[0] == 'O' && bytes[1] == 'g' && bytes[2] == 'g' && bytes[3] == 'S') return true;
-        if (bytes[0] == 'I' && bytes[1] == 'D' && bytes[2] == '3') return true;
-        return (bytes[0] & 0xff) == 0xff && (bytes[1] & 0xe0) == 0xe0;
     }
 
     private static final class Candidate {

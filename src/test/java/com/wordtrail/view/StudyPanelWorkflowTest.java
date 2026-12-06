@@ -181,7 +181,10 @@ class StudyPanelWorkflowTest {
         });
         click("auth.submit");
         assertVisible("onboarding.manual", "study.unknown");
+        assertTrue(edt(() -> ((JLabel) find("study.step")).getText()).contains("1 / 20 · Level 8"));
+        snapshot("adaptive-placement-934");
         click("study.unknown");
+        assertTrue(edt(() -> ((JLabel) find("study.step")).getText()).contains("2 / 20 · Level 7"));
         String question = app.controller().study().show().assessment.token;
         click("account.logout");
         edt(() -> {
@@ -193,6 +196,8 @@ class StudyPanelWorkflowTest {
         assertEquals(question, app.controller().study().show().assessment.token);
         for (int i = 1; i < 20; i++) { click("study.unknown"); }
         click("onboarding.next");
+        assertTrue(edt(() -> ((JTextArea) find("study.levelGuide")).getText()).contains("Levels 8–10"));
+        snapshot("level-guide-934");
         edt(() -> {
             ((JSpinner) find("study.level")).setValue(7);
             ((JSpinner) find("study.goal")).setValue(250);
@@ -207,6 +212,71 @@ class StudyPanelWorkflowTest {
         assertEquals(0, profile.earnedBadges);
         click("home.start");
         assertEquals(1, app.controller().study().show().earnedBadges);
+    }
+
+    @org.junit.jupiter.api.Test void regularLearnerCanSkipTheFirstQuestionAndSelectAnInformedLevel() throws Exception {
+        app = new Application(directory);
+        app.controller().setup("owner", "password123".toCharArray());
+        app.controller().logout();
+        panel = edt(() -> { AppPanel root = new AppPanel(app.controller()); root.setSize(934, 660); return root; });
+        click("auth.mode");
+        edt(() -> {
+            ((JTextField) find("auth.username")).setText("learner");
+            ((JPasswordField) find("auth.password")).setText("password123");
+            ((JPasswordField) find("auth.confirm")).setText("password123");
+            return null;
+        });
+        click("auth.submit");
+        assertVisible("onboarding.manual", "study.choice0");
+        assertEquals(8, app.controller().study().show().assessment.level);
+        assertEquals(1, app.controller().study().show().assessment.position);
+        click("onboarding.manual");
+        edt(() -> {
+            String guide = ((JTextArea) find("study.levelGuide")).getText();
+            for (String band : new String[]{"1–3", "4–7", "8–10", "11–13", "14–15"}) { assertTrue(guide.contains(band)); }
+            assertTrue(guide.contains("middle-school reading"));
+            ((JSpinner) find("study.level")).setValue(9);
+            return null;
+        });
+        click("study.goal.save");
+        assertVisible("home.words", "home.goal");
+        assertNull(edt(() -> find("home.tool.Admin")));
+        var profile = app.controller().study().show();
+        assertFalse(profile.onboarding);
+        assertNull(profile.assessment);
+        assertEquals(9, profile.level);
+        click("home.start");
+        assertEquals(20, app.controller().study().show().round.total);
+        assertEquals(9, app.controller().study().show().round.level);
+    }
+
+    @org.junit.jupiter.api.Test void compactHomeMakesEveryAvailableToolReachableAndKeepsTheGoalOnScreen() throws Exception {
+        open(934, 660, true);
+        edt(() -> { panel.setSize(740, 470); return null; });
+        idle();
+        assertVisible("home.goal");
+        edt(() -> {
+            JScrollPane scroll = (JScrollPane) find("home.scroll");
+            assertFalse(scroll.getHorizontalScrollBar().isVisible());
+            assertTrue(scroll.getVerticalScrollBar().isVisible());
+            JComboBox<?> menu = (JComboBox<?>) find("home.tools");
+            assertEquals(menu.getItemCount(), menu.getMaximumRowCount());
+            for (String id : new String[]{"home.tool.Vocabulary", "home.tool.Flashcards", "home.tool.Quiz",
+                    "home.tool.Review later", "home.tool.Progress", "home.tool.Export results", "home.tool.Admin", "home.write"}) {
+                JComponent tool = (JComponent) find(id);
+                assertNotNull(tool, id);
+                tool.scrollRectToVisible(new Rectangle(0, 0, tool.getWidth(), tool.getHeight()));
+                assertEquals(tool.getHeight(), tool.getVisibleRect().height, id);
+                assertEquals(tool.getWidth(), tool.getVisibleRect().width, id);
+            }
+            return null;
+        });
+        snapshot("study-home-compact-740");
+        click("home.tool.Flashcards");
+        assertVisible("nav.home");
+        click("nav.home");
+        click("home.goal");
+        assertVisible("study.goal.save");
     }
 
     @org.junit.jupiter.api.Test void writingPracticeKeepsTheDraftAndDisplaysSuggestionsOnlyAfterExplicitSubmit() throws Exception {

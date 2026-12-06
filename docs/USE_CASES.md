@@ -249,7 +249,7 @@ guided question or the word bank on the home screen.
 license. Their answer, saved word and study progress stay as they were.
 
 1. Select a word and, optionally, change the US or UK preference.
-2. Click **Listen**. WordTrail shows a loading status while it finds a recording.
+2. Click **Listen**. WordTrail checks the dictionary and, if needed, matches the exact English word against recordings on Wiktionary.
 3. Read the attribution while the recording plays. When it ends, the status shows
    completion with the same attribution.
 
@@ -259,8 +259,7 @@ license. Their answer, saved word and study progress stay as they were.
 - **2b–3a.** Click **Stop**, change words or screens, sign out or close the window to cancel.
   Starting another recording replaces the previous request. A late result from
   that request cannot overwrite the new word's status.
-- **2c–3b.** If lookup, decoding or the sound device fails, WordTrail reports that the recording
-  is unavailable. The learner can keep studying and click **Listen** again.
+- **2c–3b.** If neither source supplies audio, WordTrail suggests checking the connection. A decoding or sound-device failure gets a playback message. The learner can retry with **Listen**.
 
 ## UC-14 Back up and restore learning
 
@@ -301,7 +300,7 @@ those records and signs the learner out. Other learners keep their data.
 
 **Actor and trigger.** After a learner registers, the application opens the first placement question.
 
-1. Answer the 20 questions or choose **Choose my own level and goal**.
+1. Start at Level 8. Each correct answer raises the next question's level by one and a wrong or unknown answer lowers it by one. Choose **Skip test and choose my level** at any point to choose a reading band using example words and texts.
 2. After a completed placement, review the recommended level and change it if desired.
 3. Select a level from 1 to 15 and a positive new-word target, then finish setup. Home displays the saved level and goal.
 

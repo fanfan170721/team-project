@@ -9,6 +9,11 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
+import java.util.Set;
+import javax.swing.JScrollPane;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -28,13 +33,17 @@ final class StudyDashboard extends JPanel {
     private final JLabel session = Ui.muted("", 15);
     private final JProgressBar progress = new JProgressBar();
 
+    private final GridLayout mainGrid = new GridLayout(0, 3, 12, 9);
+    private final GridLayout toolGrid = new GridLayout(0, 4, 9, 7);
+    private final JLabel illustration = new JLabel(Ui.icon("study-illustration", 155, 105));
+
     StudyDashboard(Consumer<StudyPanel.Page> open,
-                   Consumer<String> openTool, boolean hasBackup) {
+                   Consumer<String> openTool, Set<String> tools) {
         super(new BorderLayout());
         setBackground(Ui.BACKGROUND);
-        JPanel body = new JPanel(new GridBagLayout());
+        JPanel body = new DashboardBody();
         body.setOpaque(false);
-        body.setBorder(BorderFactory.createEmptyBorder(21, 32, 16, 32));
+        body.setBorder(BorderFactory.createEmptyBorder(13, 23, 10, 23));
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.gridy = 0;
@@ -46,7 +55,7 @@ final class StudyDashboard extends JPanel {
 
         start.setLayout(new BorderLayout(16, 0));
         start.setBackground(new Color(248, 252, 254));
-        start.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 22));
+        start.setBorder(BorderFactory.createEmptyBorder(13, 18, 13, 16));
         start.addActionListener(event -> open.accept(StudyPanel.Page.ROUND));
         JPanel copy = column();
         copy.add(Ui.heading("20-word practice", 29));
@@ -59,7 +68,7 @@ final class StudyDashboard extends JPanel {
         action.setBorder(BorderFactory.createEmptyBorder(8, 13, 8, 13));
         copy.add(action);
         start.add(copy, BorderLayout.CENTER);
-        start.add(new JLabel(Ui.icon("study-illustration", 175, 130)), BorderLayout.EAST);
+        start.add(illustration, BorderLayout.EAST);
         c.gridy = 1;
         c.gridwidth = 1;
         c.weightx = 0.70;
@@ -83,7 +92,7 @@ final class StudyDashboard extends JPanel {
         c.insets = new Insets(0, 0, 18, 0);
         body.add(profile, c);
 
-        JPanel links = new JPanel(new GridLayout(2, 3, 14, 12));
+        JPanel links = new JPanel(mainGrid);
         links.setOpaque(false);
         links.add(tile("mistakes", "Mistake notebook", "mistakes", () -> open.accept(StudyPanel.Page.MISTAKES)));
         links.add(tile("history", "Round history", "history", () -> open.accept(StudyPanel.Page.HISTORY)));
@@ -91,7 +100,7 @@ final class StudyDashboard extends JPanel {
         links.add(tile("words", "Word bank", "queue", () -> open.accept(StudyPanel.Page.WORDS)));
         decorateTile(achievements, "achievements", () -> open.accept(StudyPanel.Page.ACHIEVEMENTS));
         links.add(achievements);
-        if (hasBackup) {
+        if (tools.contains("Backup & restore")) {
             links.add(tile("backup", "Backup & restore", "settings", () -> openTool.accept("Backup & restore")));
         } else {
             links.add(tile("vocabulary", "My vocabulary", "learning", () -> openTool.accept("Vocabulary")));
@@ -101,10 +110,31 @@ final class StudyDashboard extends JPanel {
         c.gridwidth = 2;
         c.insets = new Insets(0, 0, 0, 0);
         body.add(links, c);
+        JPanel more = new JPanel(toolGrid);
+        more.setOpaque(false);
+        for (String tool : tools) {
+            if (tool.equals("Study") || tool.equals("Review plan") || tool.equals("Backup & restore")
+                    || (tool.equals("Vocabulary") && !tools.contains("Backup & restore"))) { continue; }
+            boolean essay = tool.equals("Writing practice");
+            String name = essay ? "home.write" : "home.tool." + tool;
+            JButton button = Ui.button(name, essay ? "Write an essay" : tool);
+            button.addActionListener(event -> openTool.accept(tool));
+            more.add(button);
+        }
         c.gridy = 3;
+        c.insets = new Insets(11, 0, 6, 0);
+        body.add(Ui.heading("Practice and tools", 17), c);
+        c.gridy = 4;
+        c.insets = new Insets(0, 0, 0, 0);
+        body.add(more, c);
+        c.gridy = 5;
         c.weighty = 1;
         body.add(Box.createVerticalGlue(), c);
-        add(body, BorderLayout.CENTER);
+        JScrollPane scroll = Ui.scroll(body);
+        scroll.setName("home.scroll");
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getViewport().setBackground(Ui.BACKGROUND);
+        add(scroll, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout(16, 0));
         footer.setBackground(Ui.SURFACE);
@@ -137,6 +167,31 @@ final class StudyDashboard extends JPanel {
         add(footer, BorderLayout.SOUTH);
     }
 
+    @Override public void doLayout() {
+        boolean narrow = getWidth() < 760;
+        int columns = narrow ? 2 : 3;
+        if (mainGrid.getColumns() != columns) {
+            mainGrid.setColumns(columns);
+            toolGrid.setColumns(narrow ? 3 : 4);
+            revalidate();
+        }
+        illustration.setVisible(!narrow);
+        super.doLayout();
+    }
+
+    private static final class DashboardBody extends JPanel implements Scrollable {
+        DashboardBody() { super(new GridBagLayout()); }
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof JViewport && getParent().getHeight() >= getPreferredSize().height;
+        }
+        @Override public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) { return 24; }
+        @Override public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return Math.max(24, visible.height - 24);
+        }
+    }
+
     void render(StudyViewModel data) {
         boolean active = data.round != null && !"COMPLETED".equals(data.round.phase)
                 && !"SUPERSEDED".equals(data.round.phase);
@@ -159,11 +214,11 @@ final class StudyDashboard extends JPanel {
     }
 
     private static void decorateTile(JButton button, String art, Runnable open) {
-        button.setIcon(Ui.icon(art, 42, 42));
-        button.setIconTextGap(15);
+        button.setIcon(Ui.icon(art, 32, 32));
+        button.setIconTextGap(10);
         button.setHorizontalAlignment(JButton.LEADING);
         button.setFont(button.getFont().deriveFont(15f));
-        button.setPreferredSize(new Dimension(185, 76));
+        button.setPreferredSize(new Dimension(170, 55));
         button.addActionListener(event -> open.run());
     }
 

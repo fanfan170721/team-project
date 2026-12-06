@@ -40,7 +40,7 @@ final class StudyPanel extends JPanel {
     private final StudyController controller;
     private final UiTasks tasks;
     private final Runnable home;
-    private final JButton manual = Ui.button("onboarding.manual", "Choose my own level and goal");
+    private final JButton manual = Ui.button("onboarding.manual", "Skip test and choose my level");
     private final PronunciationController pronunciation;
     private final PronunciationControls audio;
     private final JLabel title = Ui.heading("Study", 29);
@@ -99,6 +99,9 @@ final class StudyPanel extends JPanel {
         title.setText(page.title);
         tasks.message(value.feedback.isEmpty() ? "Ready" : value.feedback);
         manual.setVisible(value.onboarding && page == Page.PLACEMENT);
+        if (manual.isVisible() && value.assessment != null) {
+            manual.setText("COMPLETED".equals(value.assessment.phase) ? "Choose my own level" : "Skip test and choose my level");
+        }
         if (page == Page.ACHIEVEMENTS) {
             badges(value);
         } else if (page == Page.HISTORY) {
@@ -114,7 +117,9 @@ final class StudyPanel extends JPanel {
             StudyViewModel.RoundView round = assessing ? value.assessment : value.round;
             title.setText(round.title);
             audio.word(round.word);
-            content.add(Ui.muted(round.heading, 14), BorderLayout.NORTH);
+            JLabel step = Ui.muted(round.heading, 14);
+            step.setName("study.step");
+            content.add(step, BorderLayout.NORTH);
             if (assessing && value.onboarding && "COMPLETED".equals(round.phase)) {
                 title.setText("Your placement result");
                 JPanel result = Ui.surface(new BorderLayout(0, 18), 24);
@@ -214,13 +219,28 @@ final class StudyPanel extends JPanel {
         fields.setOpaque(false);
         Ui.formRow(fields, 0, "Level (1–15)", level);
         Ui.formRow(fields, 1, "New words to learn", target);
-        card.add(fields, BorderLayout.CENTER);
+        JPanel settings = new JPanel(new BorderLayout(0, 12));
+        settings.setOpaque(false);
+        settings.add(fields, BorderLayout.NORTH);
+        JTextArea guide = Ui.display("Choose the reading you can usually follow. These are approximate examples for this word bank."
+                + "\n\nLevels 1–3   Everyday English: family, places and routines (family, week)."
+                + "\nLevels 4–7   Everyday articles and school texts (explore, democracy)."
+                + "\nLevels 8–10   English-language middle-school reading: science and social studies (calculation, immigration)."
+                + "\nLevels 11–13   High-school reading: analysis and subject vocabulary (genre, specification)."
+                + "\nLevels 14–15   Advanced reading: academic and specialist writing (advocacy, niche).");
+        guide.setName("study.levelGuide");
+        guide.setFont(guide.getFont().deriveFont(14f));
+        guide.getAccessibleContext().setAccessibleName("Reading examples for all 15 levels");
+        settings.add(guide, BorderLayout.CENTER);
+        card.add(settings, BorderLayout.CENTER);
         JPanel actions = new JPanel(new BorderLayout(0, 6));
         actions.setOpaque(false);
         actions.add(replace, BorderLayout.NORTH);
         actions.add(rightAligned(save), BorderLayout.SOUTH);
-        card.add(actions, BorderLayout.SOUTH);
-        content.add(card, BorderLayout.NORTH);
+        JScrollPane optionsScroll = Ui.scroll(card);
+        optionsScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        content.add(optionsScroll, BorderLayout.CENTER);
+        content.add(actions, BorderLayout.SOUTH);
     }
 
     private void overview(StudyViewModel.RoundView round) {

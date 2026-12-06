@@ -311,7 +311,25 @@ class StudyInteractorTest {
         copy.round.questions.clear();
         copy.assessment.questions.clear();
         assertEquals(20, round().questions.size());
-        assertEquals(20, assessment().questions.size());
+        assertEquals(1, assessment().questions.size());
+    }
+
+    @Test void invalidQuestionOptionsAndRandomBankDistractors() {
+        assertThrows(IllegalArgumentException.class, () -> new Question("id", "word", "answer", 1, List.of("answer")));
+        study = new StudyInteractor(StudyContent.load(), store, store, session, clock, new Random(27),
+                (value, feedback) -> shown = value);
+        study.start();
+        java.util.Set<String> correctWords = new java.util.HashSet<>();
+        java.util.Set<String> distractors = new java.util.HashSet<>();
+        for (Question q : round().questions) { correctWords.add(q.definition); }
+        for (Question q : round().questions) {
+            assertEquals(4, new java.util.HashSet<>(q.options).size());
+            for (String option : q.options) {
+                if (!q.definition.equals(option)) { assertTrue(distractors.add(option)); }
+            }
+        }
+        assertEquals(60, distractors.size());
+        assertTrue(distractors.stream().anyMatch(word -> !correctWords.contains(word)));
     }
 
     @Test void privateDefinitionsAffectNewQuestionsButNeverChangeTheActiveSnapshot() {

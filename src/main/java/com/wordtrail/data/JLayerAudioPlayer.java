@@ -11,15 +11,15 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 
-/** MP3 and Ogg Vorbis playback; close interrupts sound when the user changes words. */
+/** MP3, Ogg Vorbis and WAV playback; close interrupts sound when the user changes words. */
 public final class JLayerAudioPlayer implements PronunciationPlayer {
     private Player current;
     private SourceDataLine currentPcm;
 
     @Override public void play(byte[] audio, BooleanSupplier cancelled) throws Exception {
         if (cancelled.getAsBoolean()) return;
-        if (audio.length >= 4 && audio[0] == 'O' && audio[1] == 'g' && audio[2] == 'g' && audio[3] == 'S') {
-            playOgg(audio, cancelled);
+        if (RecordingFormat.sampled(audio)) {
+            playPcm(audio, cancelled);
             return;
         }
         Player next = new Player(new ByteArrayInputStream(audio));
@@ -42,7 +42,7 @@ public final class JLayerAudioPlayer implements PronunciationPlayer {
         if (pcm != null) { pcm.stop(); pcm.flush(); pcm.close(); }
     }
 
-    private void playOgg(byte[] audio, BooleanSupplier cancelled) throws Exception {
+    private void playPcm(byte[] audio, BooleanSupplier cancelled) throws Exception {
         try (AudioInputStream encoded = AudioSystem.getAudioInputStream(new ByteArrayInputStream(audio))) {
             AudioFormat source = encoded.getFormat();
             if (source.getChannels() < 1 || source.getChannels() > 2

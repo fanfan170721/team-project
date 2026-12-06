@@ -1,7 +1,7 @@
 # Guided study: restore the complete learning loop
 
 Click **Start studying** or **Continue studying** on the home screen to open a round of 20 words.
-Open **All tools** for Vocabulary, Flashcards and Quiz.
+The home dashboard links directly to each available tool and scrolls on shorter screens.
 This supporting extension is led by Zidong Yuan; it does not replace the existing
 UC-09/UC-10 ownership or claim another member's review.
 
@@ -24,7 +24,7 @@ merely answering some questions.
   2. The learner reviews the overview and marks words they already know.
   3. The learner studies the remaining meanings, then answers four-choice questions
      with a single click or the keys **1–4**. Choose **I don't know** or press **0** to record an unknown word.
-  4. The system saves every action, including the exact question and option order.
+  4. Each new question draws three different wrong definitions from the complete curriculum. It prefers options unused earlier in the round and shuffles the four choices. The system saves the question and its option order as soon as it is posed.
   5. The learner relearns and retests only incorrect/unknown words, using the
      original options, until every remaining word is answered correctly.
   6. The system records mastery, net-new progress, practice totals and history
@@ -53,9 +53,9 @@ merely answering some questions.
 - **Success outcome:** Explicitly adopting a completed result opens a fresh
   20-word round immediately while preserving completed learning and the goal.
 - **Main success scenario:**
-  1. The learner answers a balanced 20-question sample across L1–L15.
-  2. Each answer is saved; an interrupted assessment resumes unchanged.
-  3. The system displays the score and recommended sample level.
+  1. The first question is at L8. A correct answer raises the target for the next question by one. A wrong or unknown answer lowers it by one. Levels stay between 1 and 15.
+  2. Each response and the next distinct headword are saved together. On reopening, the learner sees the same question and choices. An unfinished placement from an older release preserves the question on screen and adapts after the next answer.
+  3. After 20 answers, WordTrail averages the last five post-answer level estimates and rounds to the nearest level. The result shows the recommended level and the raw score.
   4. The learner selects **Apply level and start fresh 20 words**, after seeing
      that unfinished work will be replaced without completion credit.
   5. The system archives unfinished work as replaced, applies the level and creates
@@ -65,11 +65,15 @@ merely answering some questions.
 
 The bank contains **6,000 English words across 15 learning levels**, with 400 at
 each level. All 1,128 original entries retain their IDs, levels and meanings.
-These project-defined levels give learners a starting point for practice.
+The manual level guide groups practice by reading context. Levels 1–3 cover everyday routines, 4–7 everyday articles and school texts, 8–10 examples from English-language middle-school science and social studies, 11–13 high-school subject reading, and 14–15 academic or specialist writing. The reading contexts illustrate the bands. The project has no calibrated school-grade or CEFR equivalences.
+![Adaptive placement at Level 8](images/adaptive-placement.png)
+
+![Manual level guide and examples](images/level-guide.png)
+
 A replacement round can include previously seen words.
 [Dictionary sources and level selection](CONTENT_CREDITS.md#english-curriculum)
 
-Normal new rounds prefer unseen words even when this requires a nearby level.
+Normal new rounds prefer unseen words even when this requires a nearby level. The separate topic Quiz also draws its built-in and personal definition questions from the large bank. Administrator-authored questions keep the four answers their author chose.
 
 ## Persistence and architecture
 

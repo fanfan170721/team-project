@@ -33,7 +33,12 @@ final class PronunciationPresenter implements PronunciationOutputBoundary {
 
     @Override
     public void unavailable() {
-        display.accept("Recording unavailable. You can keep studying and try again later.");
+        display.accept("No recording could be loaded. Check your connection and try Listen again.");
+    }
+
+    @Override
+    public void playbackFailed() {
+        display.accept("Recording downloaded, but playback failed. Check the selected sound output and try Listen again.");
     }
 
     private String attribution(RecordingAttribution recording) {

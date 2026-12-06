@@ -84,8 +84,10 @@ class PronunciationControllerTest {
         presenter.playing(recording);
         presenter.finished(recording);
         presenter.unavailable();
+        presenter.playbackFailed();
         assertEquals(List.of("Select a word of at most 100 characters.", "Loading recorded pronunciation...",
                 "Recorded voice: en-GB | Reader | CC BY 3.0", "Finished. Recorded voice: en-GB | Reader | CC BY 3.0",
-                "Recording unavailable. You can keep studying and try again later."), displayed);
+                "No recording could be loaded. Check your connection and try Listen again.",
+                "Recording downloaded, but playback failed. Check the selected sound output and try Listen again."), displayed);
     }
 }

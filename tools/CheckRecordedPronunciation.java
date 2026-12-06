@@ -17,13 +17,17 @@ class CheckRecordedPronunciation {
             bytes=Files.readAllBytes(Path.of(args[0]));
         }
         int samples=0;
-        if(bytes[0]=='O') {
+        if(bytes[0]=='O' || bytes[0]=='R') {
             try(AudioInputStream encoded=AudioSystem.getAudioInputStream(new ByteArrayInputStream(bytes))) {
                 AudioFormat source=encoded.getFormat();
                 AudioFormat pcm=new AudioFormat(AudioFormat.Encoding.PCM_SIGNED,source.getSampleRate(),16,
                         source.getChannels(),source.getChannels()*2,source.getSampleRate(),false);
                 try(AudioInputStream decoded=AudioSystem.getAudioInputStream(pcm,encoded)) {
-                    samples=decoded.readNBytes(4*1024*1024).length;
+                    byte[] pcmBytes=decoded.readNBytes(4*1024*1024);
+                    boolean signal=false;
+                    for (byte sample : pcmBytes) { if (sample != 0) { signal=true; break; } }
+                    if (!signal) { throw new IllegalStateException("Silent recording."); }
+                    samples=pcmBytes.length;
                 }
             }
         } else {

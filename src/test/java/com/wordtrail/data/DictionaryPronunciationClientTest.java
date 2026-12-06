@@ -81,7 +81,7 @@ class DictionaryPronunciationClientTest {
                 + "{\"audio\":\"file:///C:/secret.mp3\"},{\"audio\":\"not a URI\"}]}]").getBytes(StandardCharsets.UTF_8));
         IOException failure = assertThrows(IOException.class, () -> client(Duration.ofSeconds(2)).fetch("hello", "en-US"));
         assertTrue(failure.getMessage().contains("No recorded"));
-        assertEquals(1, hits.get());
+        assertEquals(2, hits.get());
     }
 
     @Test void brokenDictionaryProxyRecoversTheOriginalCommonsRecordingWithAttribution() throws Exception {
@@ -95,7 +95,7 @@ class DictionaryPronunciationClientTest {
         byte[] recording = {'O', 'g', 'g', 'S', 0, 1};
         responses.put("/original.ogg", recording);
         DictionaryPronunciationClient client = new DictionaryPronunciationClient(URI.create(base + "/entries/"),
-                HttpClient.newHttpClient(), Duration.ofSeconds(2), URI.create(base + "/commons"));
+                HttpClient.newHttpClient(), Duration.ofSeconds(2), URI.create(base + "/commons"), URI.create(base + "/wiki"));
         PronunciationClip clip = client.fetch("hello", "en-US");
         assertArrayEquals(recording, clip.audio());
         assertEquals("en-GB", clip.accent());
@@ -111,15 +111,15 @@ class DictionaryPronunciationClientTest {
                 + "\"sourceUrl\":\"https://commons.wikimedia.org.evil.invalid/w/index.php?curid=9021983\"}]}]").getBytes(StandardCharsets.UTF_8));
         codes.put("/hello-uk.mp3", 404);
         DictionaryPronunciationClient client = new DictionaryPronunciationClient(URI.create(base + "/entries/"),
-                HttpClient.newHttpClient(), Duration.ofSeconds(2), URI.create(base + "/commons"));
+                HttpClient.newHttpClient(), Duration.ofSeconds(2), URI.create(base + "/commons"), URI.create(base + "/wiki"));
         assertThrows(IOException.class, () -> client.fetch("hello", "en-US"));
-        assertEquals(2, hits.get());
+        assertEquals(3, hits.get());
         responses.put("/entries/hello", ("[{\"phonetics\":[{\"audio\":\"" + base + "/hello-uk.mp3\","
                 + "\"sourceUrl\":\"https://commons.wikimedia.org/w/index.php?curid=9021983\"}]}]").getBytes(StandardCharsets.UTF_8));
         responses.put("/commons", "{\"query\":{\"pages\":{\"9021983\":{\"videoinfo\":[{\"url\":\"http://localhost/secret.ogg\"}]}}}}"
                 .getBytes(StandardCharsets.UTF_8));
         assertTrue(assertThrows(IOException.class, () -> client.fetch("hello", "en-US")).getMessage().contains("allowed audio link"));
-        assertEquals(5, hits.get());
+        assertEquals(7, hits.get());
     }
 
     @Test void rejectsNonAudioAndOversizedBodies() {
@@ -146,12 +146,41 @@ class DictionaryPronunciationClientTest {
     @Test void emptyProviderResultsCannotBeReportedAsPlayableAudio() {
         responses.put("/entries/hello", "[]".getBytes(StandardCharsets.UTF_8));
         assertThrows(IOException.class, () -> client(Duration.ofSeconds(2)).fetch("hello", "en-US"));
-        assertEquals(1, hits.get());
+        assertEquals(2, hits.get());
+    }
+
+    @Test void missingDictionaryAudioUsesExactEnglishWiktionaryWavWithAttributionAndCache() throws Exception {
+        responses.put("/entries/escalate", "[{\"phonetics\":[{\"audio\":\"\"}]}]".getBytes(StandardCharsets.UTF_8));
+        org.json.JSONArray pages = new org.json.JSONArray();
+        for (String filename : new String[]{"LL-Q150 (fra)-Speaker-escalate.wav",
+                "En-us-de-escalate.ogg", "LL-Q1860 (eng)-Speaker-de-escalate.wav",
+                "LL-Q1860 (eng)-Vealhurl-escalate.wav"}) {
+            boolean exact = filename.contains("Vealhurl");
+            org.json.JSONObject rights = new org.json.JSONObject()
+                    .put("Artist", Map.of("value", "<b>Vealhurl</b>"))
+                    .put("LicenseShortName", Map.of("value", "CC BY-SA 4.0"));
+            pages.put(new org.json.JSONObject().put("title", "File:" + filename).put("imageinfo",
+                    java.util.List.of(Map.of("url", base + (exact ? "/correct.wav" : "/wrong.wav"),
+                            "descriptionurl", "Commons file page", "extmetadata", rights))));
+        }
+        responses.put("/wiki", new org.json.JSONObject().put("query", Map.of("pages", pages)).toString()
+                .getBytes(StandardCharsets.UTF_8));
+        byte[] wav = {'R','I','F','F',0,0,0,0,'W','A','V','E'};
+        responses.put("/correct.wav", wav);
+        DictionaryPronunciationClient client = client(Duration.ofSeconds(2));
+        PronunciationClip clip = client.fetch("escalate", "en-US");
+        assertArrayEquals(wav, clip.audio());
+        assertTrue(clip.source().contains("Vealhurl"));
+        assertEquals("CC BY-SA 4.0", clip.license());
+        assertEquals("English (region unlisted)", clip.accent());
+        assertSame(clip, client.fetch("escalate", "en-US"));
+        assertEquals(3, hits.get());
     }
 
     private DictionaryPronunciationClient client(Duration timeout) {
         return new DictionaryPronunciationClient(URI.create(base + "/entries/"),
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build(), timeout);
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build(), timeout,
+                URI.create(base + "/commons"), URI.create(base + "/wiki"));
     }
 
     private byte[] json(String... paths) {

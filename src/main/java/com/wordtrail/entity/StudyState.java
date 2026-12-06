@@ -41,14 +41,13 @@ public final class StudyState {
 
     /** Original questions and order survive changes to the current content bank. */
     public static final class Round {
+        public static final int SIZE = 20;
         public String id = "";
         public String phase = "OVERVIEW";
         public String mode = "STUDY";
         public String completedAt = "";
         public String adopted = "";
-        public boolean onboarding;
-    public String firstRoundAt = "";
-    public int level = 1;
+        public int level = 1;
         public int position;
         public int pass = 1;
         public int firstCorrect;
@@ -67,9 +66,7 @@ public final class StudyState {
             mode = source.mode;
             completedAt = source.completedAt;
             adopted = source.adopted;
-            onboarding = source.onboarding;
-        firstRoundAt = source.firstRoundAt;
-        level = source.level;
+            level = source.level;
             position = source.position;
             pass = source.pass;
             firstCorrect = source.firstCorrect;
@@ -86,30 +83,19 @@ public final class StudyState {
         }
     }
 
-    public static final class Question {
-        public final String id;
-        public final String term;
-        public final String definition;
-        public final int level;
+    public static final class Question extends CurriculumWord {
         public final List<String> options;
-        public final String source;
 
         public Question(String id, String term, String definition, int level, List<String> options) {
             this(id, term, definition, level, options, "");
         }
 
         public Question(String id, String term, String definition, int level, List<String> options, String source) {
-            if (id.isBlank() || term.isBlank() || definition.isBlank() || level < 1 || level > 15
-                    || options.size() != 4 || new LinkedHashSet<>(options).size() != 4
-                    || !options.contains(definition)) {
+            super(id, term, definition, level, source);
+            if (options.size() != 4 || new LinkedHashSet<>(options).size() != 4 || !options.contains(definition)) {
                 throw new IllegalArgumentException("Invalid study question.");
             }
-            this.id = id;
-            this.term = term;
-            this.definition = definition;
-            this.level = level;
             this.options = List.copyOf(options);
-            this.source = source;
         }
     }
 }

@@ -1,5 +1,5 @@
 package com.wordtrail.data;
-import com.wordtrail.entity.StudyState.Question;
+import com.wordtrail.entity.CurriculumWord;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -13,11 +13,11 @@ import org.json.JSONObject;
 /** Offline English curriculum with stable legacy identifiers and explicit source metadata. */
 public final class StudyContent {
     private StudyContent() { }
-    public static List<Question> load() {
+    public static List<CurriculumWord> load() {
         try {
             JSONArray rows = readWords("/english-study-content.json");
             for (Object word : readWords("/english-study-wordnet.json")) { rows.put(word); }
-            List<Question> result = new ArrayList<>();
+            List<CurriculumWord> result = new ArrayList<>();
             Set<String> ids = new HashSet<>();
             Set<String> terms = new HashSet<>();
             for (Object item : rows) {
@@ -27,15 +27,8 @@ public final class StudyContent {
                         || source.isBlank()) {
                     throw new IllegalArgumentException("Duplicate or unattributed curriculum word.");
                 }
-                List<String> options = new ArrayList<>();
-                options.add(row.getString("definition"));
-                for (Object candidate : rows) {
-                    String alternative = ((JSONObject) candidate).getString("definition");
-                    if (!options.contains(alternative) && options.size() < 4) { options.add(alternative); }
-                    if (options.size() == 4) { break; }
-                }
-                result.add(new Question(row.getString("id"), row.getString("term"), row.getString("definition"),
-                        row.getInt("level"), options, source));
+                result.add(new CurriculumWord(row.getString("id"), row.getString("term"), row.getString("definition"),
+                        row.getInt("level"), source));
             }
             return List.copyOf(result);
         } catch (Exception failure) {

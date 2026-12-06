@@ -7,4 +7,5 @@ public interface PronunciationOutputBoundary {
     void playing(RecordingAttribution recording);
     void finished(RecordingAttribution recording);
     void unavailable();
+    void playbackFailed();
 }

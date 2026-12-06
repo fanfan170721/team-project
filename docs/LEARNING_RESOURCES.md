@@ -11,11 +11,19 @@ source and license returned by the provider. A different available accent is
 labelled honestly. **Stop**, changing words/tabs, signing out and closing the app
 cancel playback and stale status callbacks. Nothing plays automatically.
 
-The Dictionary API supplies recording links; broken proxies can recover from their
-declared Wikimedia Commons source. Downloads have host restrictions, byte/time
-limits and a small in-memory cache. MP3 and Ogg decoding run away from Swing's
-event thread. Recordings require network access unless already cached in this
-session. Failure leaves learning usable; there is no automatic synthetic fallback.
+WordTrail first tries the dictionary's recording and the original Commons file
+when a dictionary proxy fails. If the word has no usable recording there,
+WordTrail checks the files on its English Wiktionary entry. It matches the
+exact headword and English language marker, then fetches the recording and its
+attribution. An unlisted region is displayed as such. For example, the primary
+dictionary lists no audio for `escalate`. English Wiktionary supplies Vealhurl's
+WAV recording under CC BY-SA 4.0.
+[English entry](https://en.wiktionary.org/wiki/escalate) ·
+[Original recording and attribution](https://commons.wikimedia.org/wiki/File:LL-Q1860_%28eng%29-Vealhurl-escalate.wav)
+
+MP3, Ogg and WAV are decoded off the Swing event thread. Downloads are bounded
+and cached for the session. The app distinguishes an unavailable recording from
+a playback device or decoding failure. Playback begins only after **Listen**.
 
 The [UC-13 specification](USE_CASES.md#uc-13-recorded-pronunciation) gives the
 learner's steps and failure cases. `PronunciationInteractor` uses the client and

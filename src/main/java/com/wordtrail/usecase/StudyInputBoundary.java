@@ -1,7 +1,7 @@
 package com.wordtrail.usecase;
 
 public interface StudyInputBoundary {
-    java.util.List<com.wordtrail.entity.StudyState.Question> curriculum();
+    java.util.List<com.wordtrail.entity.CurriculumWord> curriculum();
     void show();
     void start();
     void known(String token, int index, boolean value);

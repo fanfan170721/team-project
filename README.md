@@ -52,7 +52,7 @@ For the demonstration, see the [demo guide](docs/DEMO_PREPARATION.md) and
 
 **Windows desktop.** Open a successful [WordTrail Actions run](https://github.com/fanfan170721/team-project/actions/workflows/ci.yml), download the `WordTrail-Windows-x64` artifact, extract the whole ZIP and double-click **WordTrail.exe**. The folder contains the app and its Java runtime.
 
-After signing in, click the large **Start studying** card. **Continue studying** reopens your saved round. Choose a definition or press **1–4** to answer, or **0** for **I don't know**. **Home** returns to your study home. The team's personal vocabulary, CSV export and review plan are available in **All tools**.
+After signing in, click the large **Start studying** card. **Continue studying** reopens your saved round. Choose a definition or press **1–4** to answer, or **0** for **I don't know**. **Home** returns to your study home. The home dashboard links directly to vocabulary, flashcards, quizzes, review, progress, CSV export and writing. On a small screen, scroll the dashboard to reach every tool.
 
 **Build from source.** Install a JDK 11 or later and Maven 3.9 or later, then run from the project root:
 
@@ -72,7 +72,7 @@ sample content. Generated builds and local account data are ignored by Git.
 In IntelliJ IDEA, open `pom.xml` as a Maven project, select JDK 11+, and run
 `com.wordtrail.app.Main`. Keep the working directory set to the project root.
 
-New accounts start with a 20-question placement. Choose **Choose my own level and goal** at any time to set a level from 1–15 and a new-word target. You can also finish the placement, adjust its recommendation and set a goal. The home screen lists seven achievements, from starting your first round through 3,000 practice words. History replays do not add practice credit.
+New accounts start with a 20-question adaptive placement at Level 8. A correct answer raises the next level by one. A wrong answer or **I don't know** lowers it by one, within Levels 1–15. Choose **Skip test and choose my level** to use the reading guide and set a goal yourself. After question 20, the app recommends a starting level using the last five estimates. You can adjust that level before practice. The home screen lists seven achievements, from starting your first round through 3,000 practice words. History replays do not add practice credit.
 
 The first launch asks you to create an administrator. Choose your own username
 and password; no default credentials are shipped. Log out and select **Register
@@ -199,11 +199,7 @@ the [use-case specification](docs/USE_CASES.md) describes observable behavior.
   On November 29, 2026 the packaged primary lookup returned a definition of
   `hello`. A separate request to the fallback endpoint returned the exact word
   with two definitions.
-- **Recorded speech.** The Free Dictionary API supplies audio links. When a
-  recording points to a Wikimedia Commons source, WordTrail can retrieve that
-  source through the [MediaWiki API](https://www.mediawiki.org/wiki/API:Imageinfo).
-  On November 29 the packaged client fetched the US recording of `world` via
-  Commons and decoded it silently. The app displays the recording's attribution.
+- **Recorded speech.** The Free Dictionary API supplies recordings. When a link fails or a word has no audio, WordTrail can retrieve an exact English recording from Wiktionary and Wikimedia Commons, including MP3, Ogg and WAV. The Listen control gives the available accent, speaker/source and license. [Recording behavior and sources](docs/LEARNING_RESOURCES.md#recorded-pronunciation)
 - **Persistence and older profiles.** `.wordtrail/wordtrail.json` stores accounts,
   password hashes, shared content and private learning records. Version-1 profiles
   still load. Missing review-count fields default to zero. Without a guided-study
@@ -253,6 +249,8 @@ The backup screen passes the validated preview back for confirmation. See the
 request, output and thread boundaries.
 
 ## Validation
+
+The adaptive placement and pronunciation build passed **218 JUnit tests** with **1,154/1,154 Entity and Use Case lines** covered. Tests exercise both paths through new-account setup, changes in question difficulty, restored placements, varied quiz choices, and small-screen navigation. The packaged Windows build decoded the human recording for *escalate* and opened an audio output line with digital silence.
 
 The expanded word bank passed **211 JUnit tests** with **1,088/1,088 Entity and Use Case lines** covered. The curriculum tests compare all 1,128 original entries, verify 400 words per level, and exercise source lookup in the desktop UI.
 
