@@ -23,13 +23,25 @@ class TopicLearningTest {
             controller.setup("reader", "password123".toCharArray());
             var library = controller.browse(null, "");
             assertEquals(7504, library.words.stream().map(w -> w.term).distinct().count());
-            assertEquals(22, library.topics.size());
+            assertEquals(69, library.topics.size());
+            assertTrue(library.words.stream().anyMatch(w -> w.term.equals("drought") && w.topic.equals("Weather and climate")));
+            assertTrue(library.words.stream().anyMatch(w -> w.term.equals("teach") && w.topic.equals("Education and teaching")
+                    && w.definition.contains("knowledge") && w.source.contains("WordNet")));
+            assertTrue(library.words.stream().anyMatch(w -> w.term.equals("chapter") && w.topic.equals("Books and publishing")));
             var mouse = library.words.stream().filter(w -> w.term.equals("mouse")).findFirst().orElseThrow();
             assertEquals("Technology", mouse.topic);
             assertTrue(mouse.definition.toLowerCase().contains("computer"), mouse.definition);
             assertTrue(mouse.source.contains("WordNet"));
             Map<String, Long> sizes = library.words.stream().collect(Collectors.groupingBy(w -> w.topic, Collectors.counting()));
+            Set<String> browsedIds = new HashSet<>();
             for (String topic : library.topics) {
+                var filtered = controller.browse(topic, "").words;
+                assertEquals(sizes.get(topic).longValue(), filtered.size(), topic);
+                assertTrue(filtered.size() >= 25, topic);
+                for (var word : filtered) {
+                    assertEquals(topic, word.topic);
+                    assertTrue(browsedIds.add(word.id), word.term);
+                }
                 var question = controller.startQuiz(topic, 100);
                 assertTrue(question.counter.endsWith("of " + Math.min(100, sizes.get(topic))));
                 assertTrue(library.words.stream().anyMatch(w -> w.id.equals(question.wordId) && w.topic.equals(topic) && w.term.equals(question.term)));
@@ -37,8 +49,9 @@ class TopicLearningTest {
                 assertEquals(topic, card.word.topic);
                 assertTrue(card.counter.endsWith("of " + sizes.get(topic)), card.counter);
             }
+            assertEquals(7504, browsedIds.size());
             Set<String> terms = new HashSet<>();
-            var question = controller.startQuiz("Nature", 100);
+            var question = controller.startQuiz("Movement", 100);
             for (int i = 0; i < 100; i++) {
                 assertTrue(terms.add(question.term), question.term);
                 controller.answer(0);

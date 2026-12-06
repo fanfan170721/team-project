@@ -6,6 +6,7 @@ import tarfile
 from collections import defaultdict
 from pathlib import Path
 
+from wordnet_topics import POS, REVIEWED_TOPICS, SenseTopics
 from import_wordnet_extension import additions, verify, WORDNET_SHA256, ECDICT_SHA256, POS_FILES
 
 TOPICS = {
@@ -21,13 +22,28 @@ TOPICS = {
     "People and society": [14, 18, 41],
     "Places": [15],
     "Work and money": [21, 40],
-    "Science and numbers": [23, 3],
+    "Science and research": [23, 3],
     "Relationships": [24],
     "Time": [28],
     "Sport and games": [33],
     "Movement": [38],
 }
+DISPLAY_NAMES = {
+    "Health and body": "Health and wellbeing", "Ideas and learning": "Ideas and concepts",
+    "Time": "Time and calendars", "Work and money": "Ownership and exchange",
+    "Science and numbers": "Science and research", "Materials and tools": "Objects and equipment",
+    "Description": "Describing qualities", "Arts and media": "Art and design",
+}
+
+MORE_LEX = {
+    5: "Animals", 8: "Body and anatomy", 11: "Events and occasions",
+    20: "Plants and trees", 22: "Processes and cycles", 25: "Shape and geometry",
+    26: "States and conditions", 27: "Materials and chemistry", 35: "Touch and handling",
+    36: "Creating and building", 39: "Senses and perception", 2: "Manner and degree",
+}
 LEX = {number: topic for topic, numbers in TOPICS.items() for number in numbers}
+LEX.update(MORE_LEX)
+
 # Familiar classroom topics cut across WordNet's grammatical categories.
 GROUPS = {
     "Technology": """algorithm app application audio battery browser byte cable calculator camera chip click code computer computing console cursor cyber database data desktop device digital disk display download electronic electronics email encode encoding engine file folder hardware icon input installation install interface internet keyboard laptop laser link login memory microphone modem monitor mouse network online output password pixel printer processor program programmer programming radar radio robot satellite scanner screen sensor server smartphone software spreadsheet storage switch system tablet technical technology telecom telephone television terminal transmit transmitter upload video virtual website wireless""",
@@ -81,7 +97,7 @@ def technology_senses(words, archive):
 def normalized(text):
     return re.sub(r"[^a-z0-9 ]", "", re.sub(r"^(n|v|a|adj|adv)\.\s*", "", text.lower())).strip()
 
-def classify(words, archive):
+def classify(words, archive, seed_topics):
     missing = {w["term"]: normalized(w["definition"]) for w in words if not w.get("senseKey")}
     matches = defaultdict(list)
     with tarfile.open(archive, "r:gz") as db:
@@ -93,7 +109,7 @@ def classify(words, archive):
                     data, gloss = line.decode("ascii").rstrip().split(" | ", 1)
                     fields = data.split()
                     count = int(fields[3], 16)
-                    for lemma in set(fields[4:4 + count * 2:2]) & missing.keys():
+                    for lemma in {w.partition("(")[0].lower() for w in fields[4:4 + count * 2:2]} & missing.keys():
                         clean = normalized(re.split(r';\s*"', gloss, maxsplit=1)[0])
                         matches[lemma].append((pos, fields[0], clean))
         ranked = {}
@@ -111,7 +127,9 @@ def classify(words, archive):
                     overlap = len(set(gloss.split()) & set(target.split())) / max(1, len(set(gloss.split()) | set(target.split())))
                     priority = (gloss == target, overlap, int(count), -int(order), sense)
                     if term not in ranked or priority > ranked[term][0]:
-                        ranked[term] = (priority, int(code.split(":")[1]))
+                        ranked[term] = (priority, int(code.split(":")[1]), (pos, offset))
+    pos_codes = {filename: letter for letter, filename in POS.items()}
+    hierarchy = SenseTopics(archive)
     topics = defaultdict(list)
     specialised = {}
     tech = technology_senses(words, archive)
@@ -133,7 +151,24 @@ def classify(words, archive):
                 topic = base_topic
         elif term in CHECK_CONTEXT and topic in AMBIGUOUS and not re.search(AMBIGUOUS[topic], gloss, re.I):
             topic = base_topic
-        topics[topic].append(word["id"])
+        if term in seed_topics:
+            topic = seed_topics[term]
+        elif term in hierarchy.card_senses:
+            topic, specialised[word["id"]] = hierarchy.card_senses[term]
+        elif term in REVIEWED_TOPICS:
+            topic = REVIEWED_TOPICS[term]
+        elif topic != "Technology":
+            if sense:
+                pos = POS_FILES[sense.split("%")[1][0]]
+                offset = word["source"].split()[-1].rstrip(")")
+                topic = hierarchy.lookup((pos_codes[pos], offset)) or topic
+            elif term in ranked:
+                pos, offset = ranked[term][2]
+                topic = hierarchy.lookup((pos_codes[pos], offset)) or topic
+        if lex == 34 and topic == "Food and drink" and not re.search(
+                r"\b(eat\w*|drink\w*|food|appetite|meal|swallow\w*|digest\w*|hungr\w*|thirst\w*|chew\w*|nutrition)\b", gloss, re.I):
+            topic = "Actions and change"
+        topics[DISPLAY_NAMES.get(topic, topic)].append(word["id"])
     return dict(sorted(topics.items())), specialised
 
 def main():
@@ -149,7 +184,8 @@ def main():
     base = read("english-study-content.json") + read("english-study-wordnet.json")
     # The next frequency-ranked headwords extend the upper levels without moving any original word.
     extra = additions(base, args.ecdict, args.wordnet, [level for level in (13, 14, 15) for _ in range(500)])
-    topics, specialised = classify(base + extra, args.wordnet)
+    seed_topics = {row["term"]: row["topic"] for row in read("seed.json")}
+    topics, specialised = classify(base + extra, args.wordnet, seed_topics)
     result = {"version": 1, "topics": topics, "topicSenses": specialised, "words": extra}
     (args.resources / "english-study-topics.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(base)} retained, {len(extra)} added, {len(topics)} topics")

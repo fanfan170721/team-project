@@ -203,7 +203,7 @@ final class LibraryPanel extends JPanel implements Refreshable {
         JLabel topicLabel = Ui.muted("Topic", 13);
         topicLabel.setLabelFor(topic);
         topicFilter.add(topicLabel, BorderLayout.WEST);
-        topic.setPreferredSize(new Dimension(175, 36));
+        topic.setPreferredSize(new Dimension(206, 36));
         topicFilter.add(topic, BorderLayout.CENTER);
         filters.add(topicFilter, BorderLayout.WEST);
         JPanel query = transparent(new BorderLayout(10, 0));

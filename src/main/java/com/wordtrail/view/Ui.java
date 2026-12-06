@@ -256,6 +256,7 @@ final class Ui {
         JComboBox<TopicOption> combo = new JComboBox<>();
         styleCombo(combo);
         combo.addItem(new TopicOption(null));
+        combo.setMaximumRowCount(14);
         // Topic names must not widen a filter row and hide the controls beside it.
         combo.setPrototypeDisplayValue(new TopicOption("MMMMMMMMMMMMMMMM"));
         Dimension size = combo.getPreferredSize();
@@ -383,7 +384,10 @@ final class Ui {
 
         @Override
         public String toString() {
-            return value == null ? "All topics" : "Topic: " + value;
+            if (value == null) { return "All topics"; }
+            // Swing uses this text for type-ahead. Escape actual topic names that look like the filter.
+            if ("All topics".equals(value) || value.startsWith("Topic: ")) { return "Topic: " + value; }
+            return value;
         }
     }
 }

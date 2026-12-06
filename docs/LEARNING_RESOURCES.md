@@ -17,9 +17,9 @@ select that exact word to see its verb sense for travelling between home and
 work. The source line shows **Princeton WordNet 3.0 (verb 02061846)**. The
 catalog works offline. Browsing a word leaves personal study progress unchanged.
 
-There are 7,500 graded headwords and four additional starter words. Vocabulary, Flashcards and Quiz expose the complete 7,504-word pool in 22 themes. Starting a topic deck draws from all words in that theme. A quiz draws up to 100 questions per round. Authored questions retain their choices. Each generated definition question uses distractors from the wider pool. New shared words enter a learner's personal review plan once they are saved, edited or studied. Existing saved questions and account records remain usable.
+There are 7,500 graded headwords and four additional starter words. Vocabulary, Flashcards and Quiz expose the complete 7,504-word pool in 69 themes, each with at least 25 different words. The drop-down lists them alphabetically and supports typing the start of a name. For example, **Cooking and meals** has 25 terms, **Weather and climate** has 26, **Technology** has 64 and **Animals** has 76. Starting a topic deck draws from all words in that theme. A quiz draws up to 100 questions per round. Authored questions retain their choices. Each generated definition question uses distractors from the wider pool. New shared words enter a learner's personal review plan once they are saved, edited or studied. Existing saved questions and account records remain usable.
 
-![A topic quiz using the shared technology pool](images/topic-quiz.png)
+![A topic quiz using the shared weather and climate pool](images/topic-quiz.png)
 
 To reproduce the extension from the repository root, download `ecdict.csv` and
 `WNdb-3.0.tar.gz` from the [pinned dictionary sources](CONTENT_CREDITS.md#wordnet-expansion).

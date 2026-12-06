@@ -4,7 +4,7 @@ WordTrail is a Java 11 Swing desktop application for learning English vocabulary
 A learner can save personal meanings, study flashcards, complete quizzes, export
 results and plan the next review. Administrators can add shared words and questions.
 
-Vocabulary, Flashcards and Quiz share **7,504 distinct English headwords across 22 topics** on a fresh account. Choose a topic to see the available pool and take a quiz of up to **100 questions**. Guided study and placement use the 7,500 levelled words. Four additional starter words remain available in the topic tools. The technology deck uses the computing sense of ambiguous words such as *mouse* and *chip*. From **Home → Word bank**, choose a row to see its source or type a new spelling to hear it. Saved rounds resume at the same question. Adopting a new placement replaces the unfinished round.
+Vocabulary, Flashcards and Quiz share **7,504 distinct English headwords across 69 topics** on a fresh account. Every topic has at least 25 words. Choose one in the alphabetical menu or type the start of its name while the menu has focus. Each quiz draws up to **100 different headwords**. Guided study and placement use the 7,500 levelled words. Four additional starter words remain available in the topic tools. The technology deck uses the computing sense of ambiguous words such as *mouse* and *chip*. From **Home → Word bank**, choose a row to see its source or type a new spelling to hear it. Saved rounds resume at the same question. Adopting a new placement replaces the unfinished round.
 [Dictionary sources](docs/CONTENT_CREDITS.md#english-curriculum) ·
 [Guided-study walkthrough](docs/GUIDED_STUDY.md) ·
 [Offline pronunciation and portable backups](docs/LEARNING_RESOURCES.md)
@@ -243,7 +243,7 @@ request, output and thread boundaries.
 
 ## Validation
 
-The shared-topic build passed **213 JUnit tests** with all **1,174/1,174 Entity and Use Case lines** covered. On Windows, both neural voices generated non-silent PCM for every one of the 7,504 shared headwords and seven additional spellings. These checks did not open a speaker. The portable Java voice was also checked with words outside the catalogue.
+The shared-topic build exercises Vocabulary, Flashcards and Quiz for all **69 topics** and passed **213 JUnit tests** with all **1,174/1,174 Entity and Use Case lines** covered. On Windows, both neural voices generated non-silent PCM for every one of the 7,504 shared headwords and seven additional spellings. These checks did not open a speaker. The portable Java voice was also checked with words outside the catalogue.
 
 The adaptive placement and pronunciation build passed **218 JUnit tests** with **1,154/1,154 Entity and Use Case lines** covered. Tests exercise both paths through new-account setup, changes in question difficulty, restored placements, varied quiz choices, and small-screen navigation. The packaged Windows build decoded the human recording for *escalate* and opened an audio output line with digital silence.
 

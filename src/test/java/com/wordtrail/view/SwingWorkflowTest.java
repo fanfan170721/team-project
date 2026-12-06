@@ -50,17 +50,25 @@ class SwingWorkflowTest {
 
     @Test void expandedTopicsShowTheirPoolSizesAndStartRealQuizzesAndDecks() throws Exception {
         authenticate("admin", true);
-        assertEquals(23, edt(() -> topicSelector("library.topic").getItemCount()));
-        String topic = "Technology";
+        int expectedOptions = application.controller().browse(null, "").topics.size() + 1;
+        assertEquals(70, expectedOptions); // Includes the unfiltered selection.
+        assertEquals(expectedOptions, edt(() -> topicSelector("library.topic").getItemCount()));
+        String topic = "Weather and climate";
+        assertTrue(edt(() -> topicSelector("library.topic").selectWithKeyChar('w')));
+        assertEquals(topic, edt(() -> Ui.topic(topicSelector("library.topic"))));
+        idle();
+        assertEquals(26, edt(() -> component("library.table", JTable.class).getRowCount()));
         int pool = application.controller().browse(topic, "").words.size();
-        assertTrue(pool > 40);
+        assertEquals(26, pool);
         tab(1);
+        assertEquals(expectedOptions, edt(() -> topicSelector("flash.topic").getItemCount()));
         edt(() -> { Ui.selectTopic(topicSelector("flash.topic"), topic); return null; });
         assertEquals(pool + " words in this pool", edt(() -> component("flash.pool", JLabel.class).getText()));
         click("flash.start");
         assertTrue(edt(() -> component("flash.counter", JLabel.class).getText()).contains("of " + pool));
         snapshot("topic-flashcards");
         tab(2);
+        assertEquals(expectedOptions, edt(() -> topicSelector("quiz.topic").getItemCount()));
         edt(() -> {
             Ui.selectTopic(topicSelector("quiz.topic"), topic);
             component("quiz.count", JSpinner.class).setValue(100);

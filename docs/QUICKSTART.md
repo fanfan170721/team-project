@@ -10,7 +10,7 @@
 
 For an existing WordTrail profile, close its other window and launch the EXE with `--data-dir` followed by that profile folder. A Windows shortcut can keep this argument for future launches.
 
-To explore the bank, open **Vocabulary**, **Flashcards** or **Quiz** and pick one of the 22 topics. The quiz and flashcard screens show how many words are available. A quiz can use up to 100 different questions. Click **Listen** for offline pronunciation. To hear a spelling outside the bank, open **Home → Word bank**, type the word and press **Listen**.
+To explore the bank, open **Vocabulary**, **Flashcards** or **Quiz** and pick one of the 69 topics. With the topic menu focused, type the first letters to jump to a theme. For example, **Weather and climate** has 26 words and **Animals** has 76. The quiz and flashcard screens show how many words are available. A quiz can use up to 100 different questions. Click **Listen** for offline pronunciation. To hear a spelling outside the bank, open **Home → Word bank**, type the word and press **Listen**.
 
 ### Build from source
 
