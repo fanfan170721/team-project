@@ -18,7 +18,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** One explicit request to the Gemini Developer API; no background calls or provider fallback. */
+/** Routes an explicit review through the shared service or a separately configured direct Google key. */
 public final class GeminiEssayGateway implements EssayReviewGateway {
     private static final URI GENERATE = URI.create("https://generativelanguage.googleapis.com/v1beta/"
             + "models/gemini-3.1-flash-lite:generateContent");
@@ -41,13 +41,21 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
             + "that would connect the writer's ideas to this topic.";
     private final URI endpoint;
     private final Supplier<String> configuredKey;
+    private final Supplier<HostedEssayReview> sharedService;
     private final HttpClient client;
     private final JSONObject freeSchema;
     private final JSONObject topicSchema;
 
-    public GeminiEssayGateway() { this(GENERATE, () -> System.getenv("GEMINI_API_KEY")); }
+    public GeminiEssayGateway() {
+        this(GENERATE, () -> System.getenv("GEMINI_API_KEY"), HostedEssayReview::configured);
+    }
 
     GeminiEssayGateway(URI endpoint, Supplier<String> configuredKey) {
+        this(endpoint, configuredKey, () -> null);
+    }
+
+    GeminiEssayGateway(URI endpoint, Supplier<String> configuredKey, Supplier<HostedEssayReview> sharedService) {
+        this.sharedService = sharedService;
         this.endpoint = endpoint;
         this.configuredKey = configuredKey;
         client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
@@ -77,9 +85,29 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
     }
 
     @Override public EssayReview analyze(String essay, String topic, char[] sessionKey) {
-        String key = sessionKey == null || sessionKey.length == 0 ? configuredKey.get() : new String(sessionKey);
+        try {
+            HostedEssayReview service = sessionKey == null || sessionKey.length == 0 ? sharedService.get() : null;
+            if (service != null) {
+                return parse(service.submit(client, essay, topic), topic);
+            }
+            String key = sessionKey == null || sessionKey.length == 0 ? configuredKey.get() : new String(sessionKey);
+            HttpResponse<String> response = client.send(directRequest(essay, topic, key),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (response.statusCode() != 200) { throw serviceError(response.statusCode()); }
+            return parse(new JSONObject(response.body()), topic);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new AppException("The review was interrupted. Your draft is still here.");
+        } catch (IOException ex) {
+            throw new AppException("The review service could not be reached. Your draft is still here.");
+        } catch (JSONException ex) {
+            throw new AppException("Gemini returned an unreadable review. Your draft is still here.");
+        }
+    }
+
+    private HttpRequest directRequest(String essay, String topic, String key) {
         if (key == null || key.isBlank()) {
-            throw new AppException("Enter your free-tier Gemini API key, or set GEMINI_API_KEY before opening WordTrail.");
+            throw new AppException("This copy has no course review service. Ask the project maintainer for the private course build. Your draft is still here.");
         }
         key = key.strip();
         if (key.chars().anyMatch(c -> c < 33 || c > 126)) { throw new AppException("The API key contains invalid characters."); }
@@ -90,19 +118,9 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
         JSONObject request = new JSONObject().put("systemInstruction", content(INSTRUCTIONS + rubric))
                 .put("contents", new JSONArray().put(content(submission).put("role", "user")))
                 .put("generationConfig", generation);
-        HttpRequest http = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(55))
+        return HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(55))
                 .header("Content-Type", "application/json").header("x-goog-api-key", key)
                 .POST(HttpRequest.BodyPublishers.ofString(request.toString(), StandardCharsets.UTF_8)).build();
-        try {
-            HttpResponse<String> response = client.send(http, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (response.statusCode() != 200) { throw serviceError(response.statusCode()); }
-            return parse(response.body(), topic);
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new AppException("The review was interrupted. Your draft is still here.");
-        } catch (IOException ex) {
-            throw new AppException("Gemini could not be reached. Your draft is still here.");
-        }
     }
 
     private static JSONObject content(String text) {
@@ -117,9 +135,9 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
         return new AppException("Gemini could not complete this review (HTTP " + code + "). Your draft is still here.");
     }
 
-    private static EssayReview parse(String response, String topic) {
+    private static EssayReview parse(JSONObject response, String topic) {
         try {
-            JSONObject candidate = new JSONObject(response).getJSONArray("candidates").getJSONObject(0);
+            JSONObject candidate = response.getJSONArray("candidates").getJSONObject(0);
             if (!"STOP".equals(candidate.optString("finishReason"))) {
                 throw new AppException("Gemini did not return a complete review. Your draft is still here.");
             }

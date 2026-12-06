@@ -1,6 +1,7 @@
 target/
 .idea/
 .wordtrail/
+wordtrail-essay.properties
 .maven-repository/
 *.log
 !.mvn/wrapper/maven-wrapper.jar

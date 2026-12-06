@@ -8,7 +8,7 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-/** Holds the learner's current prompt, draft and key only for this signed-in session. */
+/** Holds the learner's current prompt and draft only for this signed-in session. */
 final class EssayPanel extends JPanel implements Refreshable {
     private final CardLayout pages = new CardLayout();
     private final JPanel body = new JPanel(pages);
@@ -19,7 +19,6 @@ final class EssayPanel extends JPanel implements Refreshable {
     private final JTextArea topic = Ui.display("");
     private final JScrollPane topicBox = Ui.scroll(topic);
     private final JTextArea draft = Ui.textArea("essay.draft", 6);
-    private final JPasswordField key = new JPasswordField(24);
     private final JTextArea feedback = Ui.display("");
     private final JLabel rubric = Ui.muted("", 13);
     private final JLabel length = Ui.muted("0 / 12,000 characters", 13);
@@ -45,19 +44,17 @@ final class EssayPanel extends JPanel implements Refreshable {
         info.add(length);
         info.add(rubric);
         bottom.add(info);
-        JPanel keyRow = row();
-        JLabel keyLabel = Ui.label("Gemini API key", 14);
-        key.setName("essay.key");
-        keyLabel.setLabelFor(key);
-        key.getAccessibleContext().setAccessibleName("Gemini API key for this session");
-        keyRow.add(keyLabel);
-        keyRow.add(key);
-        keyRow.add(Ui.muted("Optional if GEMINI_API_KEY is set", 13));
-        bottom.add(keyRow);
+        JTextArea notice = Ui.display("Canadian course participants aged 18+. Review sends your draft and any assigned topic to Google. "
+                + "On the free tier, human reviewers may read submissions and Google may use them to improve its products. "
+                + "Use writing without personal or confidential information.");
+        notice.setName("essay.dataNotice");
+        notice.setFont(Ui.muted("", 13).getFont());
+        notice.setColumns(0);
+        notice.setRows(2);
+        bottom.add(notice);
         JPanel sendRow = row();
         JButton analyze = Ui.primaryButton("essay.submit", "Review with Gemini");
         sendRow.add(analyze);
-        sendRow.add(Ui.muted("Sends your draft and any assigned topic to Google.", 13));
         bottom.add(sendRow);
         editor.add(bottom, BorderLayout.SOUTH);
         draft.getDocument().addDocumentListener(new DocumentListener() {
@@ -69,8 +66,7 @@ final class EssayPanel extends JPanel implements Refreshable {
         analyze.addActionListener(event -> {
             String submission = draft.getText();
             String assignedTopic = topicMode.isSelected() ? topic.getText() : null;
-            char[] sessionKey = key.getPassword();
-            tasks.run("Reviewing your draft", () -> controller.analyze(submission, assignedTopic, sessionKey), report -> {
+            tasks.run("Reviewing your draft", () -> controller.analyze(submission, assignedTopic, null), report -> {
                 feedback.setText(report);
                 feedback.setCaretPosition(0);
                 pages.show(body, "feedback");
@@ -135,7 +131,6 @@ final class EssayPanel extends JPanel implements Refreshable {
     }
 
     void clear() {
-        key.setText("");
         draft.setText("");
         topic.setText("");
         topicMode.setSelected(true);

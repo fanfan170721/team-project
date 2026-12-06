@@ -287,6 +287,7 @@ class StudyPanelWorkflowTest {
         java.util.concurrent.atomic.AtomicReference<String> submittedTopic = new java.util.concurrent.atomic.AtomicReference<>();
         app = new Application(directory, term -> { throw new AssertionError("No dictionary."); }, Clock.systemUTC(),
                 (essay, topic, key) -> {
+                    assertNull(key, "The desktop UI sends no learner credential.");
                     submittedTopic.set(topic);
                     if (calls.incrementAndGet() == 1) { throw new com.wordtrail.usecase.AppException("Quota exhausted."); }
                     assertEquals("She go to class.", essay);
@@ -314,7 +315,7 @@ class StudyPanelWorkflowTest {
         click("auth.submit");
         click("home.write");
         snapshot("writing-topic-934");
-        assertVisible("essay.draft", "essay.key", "essay.submit", "essay.topic", "essay.newTopic");
+        assertVisible("essay.draft", "essay.dataNotice", "essay.submit", "essay.topic", "essay.newTopic");
         assertTrue(edt(() -> ((JRadioButton) find("essay.topicMode")).isSelected()));
         JTextArea prompt = edt(() -> (JTextArea) find("essay.topic"));
         String firstPrompt = edt(prompt::getText);
@@ -322,7 +323,6 @@ class StudyPanelWorkflowTest {
         assertEquals(0, calls.get());
         edt(() -> {
             ((JTextArea) find("essay.draft")).setText("She go to class.");
-            ((JPasswordField) find("essay.key")).setText("fixture-only");
             return null;
         });
         click("essay.newTopic");
@@ -363,11 +363,9 @@ class StudyPanelWorkflowTest {
         assertTrue(edt(() -> ((JRadioButton) find("essay.freeMode")).isSelected()));
         assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
         JTextArea original = edt(() -> (JTextArea) find("essay.draft"));
-        JPasswordField originalKey = edt(() -> (JPasswordField) find("essay.key"));
         click("account.logout");
         assertEquals("", edt(original::getText));
         assertEquals("", edt(prompt::getText));
-        assertEquals(0, edt(() -> originalKey.getPassword().length));
     }
 
     private void shortcut(int digit) throws Exception {

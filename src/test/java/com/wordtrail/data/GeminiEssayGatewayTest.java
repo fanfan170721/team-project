@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GeminiEssayGatewayTest {
+    private static final String COURSE_ACCESS = "course-only-test-code-0123456789abcd";
     HttpServer server;
     URI endpoint;
     int status = 200;
@@ -69,6 +70,80 @@ class GeminiEssayGatewayTest {
         gateway.analyze("I recieve a letter.", new char[0]);
         assertEquals("environment-fixture", header.get());
     }
+
+    @Test void sharedServiceReceivesOnlyTheDraftAndTopicAndNeverReadsADeveloperKey() {
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint,
+                () -> { throw new AssertionError("Managed reviews must not read a key."); }, () -> new HostedEssayReview(endpoint, COURSE_ACCESS));
+        response = new JSONObject().put("status", 200).put("result", new JSONObject(envelope(guidedResult()))).toString();
+        String topic = "What should libraries change?";
+        String draft = "I recieve a letter.";
+        assertEquals(70, gateway.analyze(draft, topic, null).total());
+        assertEquals(java.util.Set.of("topic", "essay", "access"), submitted.get().keySet());
+        assertEquals(topic, submitted.get().getString("topic"));
+        assertEquals(draft, submitted.get().getString("essay"));
+        assertEquals(COURSE_ACCESS, submitted.get().getString("access"));
+        assertNull(header.get());
+
+        response = new JSONObject().put("status", 200).put("result", new JSONObject(envelope(result()))).toString();
+        assertEquals(85, gateway.analyze(draft, null, null).total());
+        assertEquals("", submitted.get().getString("topic"));
+        response = "{\"status\":429}";
+        assertTrue(assertThrows(AppException.class, () -> gateway.analyze(draft, null)).getMessage().contains("quota"));
+        response = "{\"status\":403}";
+        assertTrue(assertThrows(AppException.class, () -> gateway.analyze(draft, null)).getMessage().contains("Course access"));
+        response = "<html>Sign in</html>";
+        assertThrows(AppException.class, () -> gateway.analyze(draft, null));
+        status = 503;
+        assertThrows(AppException.class, () -> gateway.analyze(draft, null));
+    }
+
+    @Test void aConfiguredSharedServiceNeverRepostsTheEssayToARedirectDestination() {
+        server.createContext("/redirect", exchange -> {
+            exchange.getRequestBody().close();
+            exchange.getResponseHeaders().set("Location", endpoint.toString());
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> "fixture", () -> new HostedEssayReview(endpoint.resolve("/redirect"), COURSE_ACCESS));
+        assertThrows(AppException.class, () -> gateway.analyze("I wrote this.", null));
+        assertNull(submitted.get());
+    }
+
+    @Test void courseConfigurationRequiresBothValuesInOnePrivateFile(@org.junit.jupiter.api.io.TempDir java.nio.file.Path directory)
+            throws Exception {
+        java.nio.file.Path settings = directory.resolve("wordtrail-essay.properties");
+        String endpointSetting = "endpoint=https://script.google.com/macros/s/test-deployment/exec\n";
+        assertThrows(AppException.class, () -> HostedEssayReview.fromFile(settings));
+        java.nio.file.Files.writeString(settings, endpointSetting);
+        assertThrows(AppException.class, () -> HostedEssayReview.fromFile(settings));
+        java.nio.file.Files.writeString(settings, "access=" + COURSE_ACCESS);
+        assertThrows(AppException.class, () -> HostedEssayReview.fromFile(settings));
+        java.nio.file.Files.writeString(settings, endpointSetting + "access=" + COURSE_ACCESS);
+        assertNotNull(HostedEssayReview.fromFile(settings));
+    }
+
+    @Test void onlyGoogleDeploymentAndOneTimeResultAddressesAreAccepted() {
+        String url = "https://script.google.com/macros/s/example_ID-1/exec";
+        assertEquals(URI.create(url), HostedEssayReview.deployment(url));
+        assertNull(HostedEssayReview.deployment(" "));
+        for (String invalid : java.util.List.of(url + "?x=1", url + "#fragment", url.replace("/exec", "/dev"),
+                url.replace("https:", "http:"), url.replace("google.com", "google.com.example.org"),
+                url.replace("script.google.com", "me@script.google.com"))) {
+            assertThrows(AppException.class, () -> HostedEssayReview.deployment(invalid));
+        }
+        String echo = "https://script.googleusercontent.com/macros/echo?user_content_key=test";
+        java.net.http.HttpRequest get = HostedEssayReview.resultRequest(echo);
+        assertEquals(URI.create(echo), get.uri());
+        assertEquals("GET", get.method());
+        assertFalse(get.bodyPublisher().isPresent());
+        assertTrue(get.headers().firstValue("x-goog-api-key").isEmpty());
+        for (String invalid : java.util.List.of("", url, "https://accounts.google.com/",
+                echo.replace("https:", "http:"), echo.replace("/echo", "/other"),
+                echo.replace("script.googleusercontent.com", "script.googleusercontent.com.example.org"))) {
+            assertThrows(AppException.class, () -> HostedEssayReview.resultRequest(invalid));
+        }
+    }
+
 
     private JSONObject guidedResult() {
         JSONObject feedback = result();

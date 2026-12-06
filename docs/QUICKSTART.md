@@ -123,9 +123,27 @@ The home cards open the mistake notebook, round history, review plan, word bank,
 
 ## Writing an essay
 
-1. From **Home**, click **Write an essay**. Type or paste an English draft (up to 12,000 characters).
-2. Enter your own Gemini Developer API key or supply `GEMINI_API_KEY` before launching. Choose a free-tier project in [Google AI Studio](https://aistudio.google.com/apikey) to use its free quota.
-3. Click **Review with Gemini**. Read the four scores, corrections and suggestions, then choose **Revise my draft** to edit the original. A quota or network error keeps your text available for another attempt. To keep a copy beyond logout or closing the app, copy your draft or feedback before leaving.
+1. Open **Home → Write an essay**. Use the assigned topic, click **New topic**, or choose **Free writing**. You can draft up to 12,000 characters offline.
+2. If you are an invited course participant aged 18 or older in Canada, open the private course build and click **Review with Gemini**. This sends the draft and any assigned topic to Google. Google may use the material to improve its products, and human reviewers may read it. Submit only practice text free of personal, sensitive or confidential details.
+3. Read the four writing scores and suggested corrections. Topic practice adds a fifth score for relevance to the question. Choose **Revise my draft** to continue editing. If the shared quota is exhausted, your draft stays in the editor. Copy any text you want to keep before closing WordTrail or signing out.
+
+### Configure the private course review service
+
+The course maintainer completes this setup once. Learners receive a privately configured copy of WordTrail and use the review button directly.
+
+1. In Google AI Studio, create a key in a project on the **Free** tier with billing unlinked. The service calls `gemini-3.1-flash-lite`. Check the project's active quota in AI Studio. [Create a key](https://aistudio.google.com/apikey) · [Model pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) · [Project quotas](https://ai.google.dev/gemini-api/docs/rate-limits)
+2. Create a standalone Google Apps Script project using the V8 runtime. Copy the repository's `Code.gs` into its script editor. In **Project Settings → Script properties**, set `GEMINI_API_KEY` to the Google key. Generate a separate random course access value on your computer (32 random bytes encoded as 64 lowercase hex characters works). Set `WORDTRAIL_DEMO_ACCESS_SHA256` to the lowercase hexadecimal SHA-256 digest of the access value's UTF-8 text, excluding any trailing newline. [Review script](../tools/essay-service/Code.gs) · [Script properties](https://developers.google.com/apps-script/guides/properties)
+3. Choose **Deploy → New deployment → Web app**, execute as the owner, and select **Anyone** so the desktop app can call it without Google sign-in. Authorize the script to connect to the external API and copy the deployment URL ending in `/exec`. The service checks the course access value on every review. It admits at most 4 review requests per minute and 30 per UTC day across the group. Google's own project limits also apply. [Web app deployment](https://developers.google.com/apps-script/guides/web#deploy_a_script_as_a_web_app)
+4. Place `wordtrail-essay.properties` beside `wordtrail.jar`. In the extracted Windows download this is the `app` folder. Set `endpoint` to the deployed URL and `access` to the original random course value. Use these two lines, replacing both placeholders.
+
+```properties
+endpoint=https://script.google.com/macros/s/<deployment-id>/exec
+access=<private-course-access-value>
+```
+
+5. Try an invented practice paragraph through **Review with Gemini** and confirm it returns scores. Distribute the configured copy privately to the eligible course participants. Keep the configuration file out of public releases and CI artifacts. To revoke the copies, replace the script property's access digest and issue the new access value to the group.
+
+For a maintainer testing a standalone build without the course configuration, setting `GEMINI_API_KEY` in the local launch environment also enables direct review.
 
 ## Data and APIs
 
