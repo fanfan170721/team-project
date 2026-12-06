@@ -1,10 +1,13 @@
 package com.wordtrail.usecase;
 
+import com.wordtrail.entity.EssayQuotation;
 import com.wordtrail.entity.EssayReview;
 import com.wordtrail.entity.EssayRevisionContext;
 import com.wordtrail.usecase.port.EssayReviewGateway;
 import com.wordtrail.usecase.port.StudyRepository;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 /** Generates prompts locally and validates that feedback belongs to the submitted topic and draft. */
@@ -50,14 +53,32 @@ public final class EssayReviewInteractor implements EssayReviewInputBoundary {
             if (!Objects.equals(topic, reviewedTopic)) {
                 throw new AppException("The review did not match the selected writing topic. Please try again.");
             }
-            for (EssayReview.Correction correction : review.corrections) {
-                if (!draft.contains(correction.original)) {
-                    throw new AppException("The feedback quoted text outside your draft. Please try again.");
-                }
-            }
-            output.present(review);
+            output.present(feedbackForDraft(review, draft, previous));
         } finally {
             if (sessionKey != null) { Arrays.fill(sessionKey, '\0'); }
         }
+    }
+
+    private static EssayReview feedbackForDraft(EssayReview review, String draft, EssayRevisionContext previous) {
+        List<EssayReview.Correction> corrections = new ArrayList<>();
+        for (EssayReview.Correction item : review.corrections) {
+            if (EssayQuotation.matches(draft, item.original).find()) {
+                corrections.add(item);
+            } else if (previous == null || !EssayQuotation.matches(previous.draft, item.original).find()) {
+                throw new AppException("The feedback quoted text outside your draft. Please try again.");
+            }
+        }
+        List<EssayReview.Suggestion> suggestions = new ArrayList<>();
+        for (EssayReview.Suggestion item : review.annotations) {
+            if (previous == null || item.quote.isBlank() || EssayQuotation.matches(draft, item.quote).find()
+                    || !EssayQuotation.matches(previous.draft, item.quote).find()) {
+                suggestions.add(item);
+            }
+        }
+        if (corrections.size() == review.corrections.size() && suggestions.size() == review.annotations.size()) {
+            return review;
+        }
+        return EssayReview.annotated(review.spelling, review.grammar, review.clarity, review.organization,
+                corrections, suggestions, review.topicFeedback, review.comparison);
     }
 }

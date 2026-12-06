@@ -88,6 +88,28 @@ class EssayReviewInteractorTest {
         assertThrows(IllegalArgumentException.class, () -> new EssayRevisionContext("A draft", " "));
     }
 
+    @Test void aRevisionKeepsScoresAndCurrentEvidenceWhenTheReviewerRepeatsAnEarlierCorrection() {
+        SessionContext session = new SessionContext();
+        session.signIn(new User("learner", "hash", Role.LEARNER));
+        EssayRevisionContext earlier = new EssayRevisionContext("My friend come. We stil wait.", "Correct the verb.");
+        EssayReview.Correction stale = new EssayReview.Correction("Grammar", "come", "comes", "Agreement.");
+        EssayReview.Correction valid = new EssayReview.Correction("Spelling", "stil", "still", "Double the l.");
+        EssayReview.Suggestion oldAdvice = new EssayReview.Suggestion("My friend come", "high", "Change the verb.");
+        EssayReview.Suggestion newAdvice = new EssayReview.Suggestion("We stil wait.", "low", "Say where you wait.");
+        EssayReview revised = EssayReview.annotated(23, 25, 24, 23, List.of(stale, valid),
+                List.of(oldAdvice, newAdvice), null, new EssayReview.Comparison(List.of("Agreement improved."), List.of()));
+        AtomicReference<EssayReview> shown = new AtomicReference<>();
+        EssayReviewInteractor useCase = new EssayReviewInteractor(session, store,
+                (text, topic, level, prior, key) -> revised, shown::set);
+        useCase.analyze("My friend comes. We stil wait.", null, earlier, null);
+        assertEquals(List.of(valid), shown.get().corrections);
+        assertEquals(List.of(newAdvice), shown.get().annotations);
+        assertSame(revised.comparison, shown.get().comparison);
+        assertEquals(revised.total(), shown.get().total());
+        assertThrows(AppException.class, () -> useCase.analyze("My friend comes. We still wait.", null,
+                new EssayRevisionContext("My friend arrives. We are waiting.", "Give a time."), null));
+    }
+
     @Test void sendsAnExplicitSignedInDraftAndPresentsTheReviewedText() {
         SessionContext session = new SessionContext();
         AtomicInteger calls = new AtomicInteger();

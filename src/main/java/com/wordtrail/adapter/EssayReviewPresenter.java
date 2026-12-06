@@ -1,10 +1,12 @@
 package com.wordtrail.adapter;
 
+import com.wordtrail.entity.EssayQuotation;
 import com.wordtrail.entity.EssayReview;
 import com.wordtrail.usecase.EssayReviewOutputBoundary;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 
 public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
     private String result;
@@ -75,8 +77,10 @@ public final class EssayReviewPresenter implements EssayReviewOutputBoundary {
     private static void markUnique(List<EssayReviewReport.Passage> passages, String draft, String quote,
                                    EssayReviewReport.Mark mark) {
         if (quote.isBlank()) { return; }
-        int start = draft.indexOf(quote);
-        if (start >= 0 && draft.indexOf(quote, start + 1) < 0) {
+        Matcher matches = EssayQuotation.matches(draft, quote);
+        if (!matches.find()) { return; }
+        int start = matches.start();
+        if (!matches.find(start + 1)) {
             passages.add(new EssayReviewReport.Passage(start, start + quote.length(), mark));
         }
     }

@@ -15,6 +15,29 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ReviewedEssayPaneTest {
+    @Test void anchorsOnlyTheUniqueWholeQuotationInTheCurrentDraft() {
+        String draft = "My friend comes, as others become restless. Please ‘come’! I can’t wait; can you?";
+        EssayReview review = EssayReview.annotated(25, 25, 25, 25,
+                List.of(new EssayReview.Correction("Grammar", "friend come", "friend comes", "Stale quotation.")),
+                List.of(new EssayReview.Suggestion("come", "low", "Only the quoted word."),
+                        new EssayReview.Suggestion("can", "medium", "Only the standalone word."),
+                        new EssayReview.Suggestion("can’t wait;", "low", "A whole phrase ending in punctuation."),
+                        new EssayReview.Suggestion("!", "medium", "A punctuation mark.")), null);
+        EssayReviewPresenter presenter = new EssayReviewPresenter();
+        EssayReviewController controller = new EssayReviewController(new EssayReviewInputBoundary() {
+            public String newTopic(String previousTopic) { throw new UnsupportedOperationException(); }
+            public void analyze(String essay, String topic, com.wordtrail.entity.EssayRevisionContext previous,
+                                char[] key) { presenter.present(review); }
+        }, presenter);
+        EssayReviewReport result = controller.review(draft, null, null);
+        assertEquals(4, result.passages.size());
+        assertEquals(draft.indexOf("‘come’") + 1, result.passages.get(0).start);
+        assertEquals(draft.indexOf("can you"), result.passages.get(1).start);
+        assertEquals(draft.indexOf("can’t wait;"), result.passages.get(2).start);
+        assertEquals(draft.indexOf('!'), result.passages.get(3).start);
+        assertTrue(result.passages.stream().noneMatch(passage -> passage.mark == EssayReviewReport.Mark.ERROR));
+    }
+
     @Test void preservesTheSubmittedTextAndPaintsRealOverlappingMarksAcrossWrappedLines() throws Exception {
         String error = "Our street have many cars and so much traffic every single morning";
         String draft = "  Park & school <here>.\n" + error + ".\nPark. Park.  ";
