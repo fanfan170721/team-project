@@ -50,4 +50,53 @@ class StudyPersistenceTest {
         assertThrows(AppException.class, () -> new JsonFileStore(directory));
         assertArrayEquals(corrupt, Files.readAllBytes(file));
     }
+    @Test void legacyFixedPlacementKeepsTheVisibleQuestionAndAdaptsAfterTheNextAnswer() throws Exception {
+        String visibleId;
+        java.util.List<String> visibleOptions;
+        try (Application app = new Application(directory)) {
+            app.controller().setup("reader", "password123".toCharArray());
+            app.controller().study().start();
+        }
+        try (JsonFileStore store = new JsonFileStore(directory)) {
+            StudyState profile = store.getStudy("reader");
+            var fixed = new StudyState.Round(profile.round);
+            fixed.mode = "ASSESSMENT";
+            fixed.phase = "TEST";
+            fixed.position = 1;
+            fixed.firstCorrect = 1;
+            var previous = fixed.questions.get(0);
+            fixed.answers.add(new int[]{1, 0, previous.options.indexOf(previous.definition)});
+            visibleId = fixed.questions.get(1).id;
+            visibleOptions = fixed.questions.get(1).options;
+            profile.assessment = fixed;
+            store.saveStudy("reader", profile, store.getProgress("reader"));
+        }
+        try (Application app = new Application(directory)) {
+            app.controller().login("reader", "password123".toCharArray());
+            var study = app.controller().study();
+            var current = study.assess().assessment;
+            assertEquals(visibleOptions, current.options);
+            current = study.answer(current.token, current.options.indexOf(current.definition), true).assessment;
+            assertEquals(3, current.position);
+            assertEquals(2, current.level);
+        }
+        try (JsonFileStore store = new JsonFileStore(directory)) {
+            var current = store.getStudy("reader").assessment;
+            assertEquals(3, current.questions.size());
+            assertEquals(visibleId, current.questions.get(1).id);
+            assertEquals(visibleOptions, current.questions.get(1).options);
+            Path backup = directory.resolve("partial-placement.json");
+            store.exportLearning("reader", backup.toString());
+            var preview = store.inspectLearning("reader", backup.toString());
+            store.restoreLearning("reader", preview.source, preview.digest);
+            var restored = store.getStudy("reader").assessment;
+            assertNotEquals(current.token(), restored.token(), "Restore invalidates stale screen tokens");
+            assertEquals(current.position, restored.position);
+            assertEquals(current.phase, restored.phase);
+            assertEquals(current.level, restored.level);
+            assertEquals(current.pending, restored.pending);
+            assertEquals(current.questions.get(2).id, restored.questions.get(2).id);
+            assertEquals(current.questions.get(2).options, restored.questions.get(2).options);
+        }
+    }
 }

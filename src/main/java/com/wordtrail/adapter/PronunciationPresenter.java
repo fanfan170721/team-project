@@ -13,12 +13,12 @@ final class PronunciationPresenter implements PronunciationOutputBoundary {
 
     @Override
     public void invalidWord() {
-        display.accept("Select a word of at most 100 characters.");
+        display.accept("Select or type a word to hear it.");
     }
 
     @Override
     public void loading() {
-        display.accept("Loading recorded pronunciation...");
+        display.accept("Generating speech on this device...");
     }
 
     @Override
@@ -33,10 +33,15 @@ final class PronunciationPresenter implements PronunciationOutputBoundary {
 
     @Override
     public void unavailable() {
-        display.accept("Recording unavailable. You can keep studying and try again later.");
+        display.accept("The voice could not generate audio. Try Listen again.");
+    }
+
+    @Override
+    public void playbackFailed() {
+        display.accept("Audio was generated. Check the selected sound output and try Listen again.");
     }
 
     private String attribution(RecordingAttribution recording) {
-        return "Recorded voice: " + recording.accent + " | " + recording.source + " | " + recording.license;
+        return "Voice: " + recording.accent + " | " + recording.source + " | " + recording.license;
     }
 }

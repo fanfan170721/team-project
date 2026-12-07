@@ -1,0 +1,85 @@
+{
+  "type": "object",
+  "properties": {
+    "scores": {
+      "type": "object",
+      "properties": {
+        "spelling": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 25
+        },
+        "grammar": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 25
+        },
+        "clarity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 25
+        },
+        "organization": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 25
+        }
+      },
+      "required": [
+        "spelling",
+        "grammar",
+        "clarity",
+        "organization"
+      ]
+    },
+    "corrections": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Spelling",
+              "Grammar"
+            ]
+          },
+          "original": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "original",
+          "revision",
+          "reason"
+        ]
+      }
+    },
+    "suggestions": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": {"type": "string"},
+          "priority": {"type": "string", "enum": ["high", "medium", "low"]},
+          "advice": {"type": "string"}
+        },
+        "required": ["quote", "priority", "advice"]
+      }
+    }
+  },
+  "required": [
+    "scores",
+    "corrections",
+    "suggestions"
+  ]
+}

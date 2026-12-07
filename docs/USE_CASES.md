@@ -2,7 +2,7 @@
 
 Zidong Yuan leads four supporting use cases in PR #17. The guided-study guide
 specifies [UC-11 and UC-12](GUIDED_STUDY.md). This document specifies
-[UC-13 recorded pronunciation](#uc-13-recorded-pronunciation) and
+[UC-13 offline pronunciation](#uc-13-offline-pronunciation) and
 [UC-14 backup and restore](#uc-14-back-up-and-restore-learning). The team MVP
 and its three individual leads are documented below.
 
@@ -80,7 +80,7 @@ implemented supporting account operations. Sign-in itself does not create an acc
 
 - **Primary actor:** Signed-in learner.
 - **Preconditions:** The chosen topic has eligible questions.
-- **Trigger:** The learner requests a quiz of 1–20 questions.
+- **Trigger:** The learner requests a quiz of 1–100 questions.
 - **Success outcome:** The learner receives feedback and one saved final result.
 - **Main success scenario:**
   1. The learner chooses a topic and requested question count.
@@ -186,8 +186,7 @@ failed write leaves any existing file unchanged. Its 11 tests cover UTF-8 output
 escaping, empty history, atomic replacement and ordinary failure protection/cleanup.
 Fuxuan implemented the CSV adapter; no handoff to Allen is needed.
 
-**Using it (PR #9):** sign in, open the **Export results** tab (shown to every
-account, after the existing tabs) and choose **Export results (CSV)...**. The save
+**Using it:** sign in, open **All tools → Export results** and choose **Export results (CSV)...**. The save
 dialog adds `.csv` when the name has none; if that final file already exists, the
 learner must confirm replacing it. Cancelling either dialog writes nothing and shows
 "Export cancelled". The screen then shows the saved path and the number of results
@@ -229,7 +228,7 @@ tests are merged through PR #7. The dedicated controller, presenter, **Review pl
 tab, application wiring and complete application-flow acceptance tests are in
 PR #11, reviewed and merged as `3f4b4f3`; it is included in integrated delivery.
 
-**Using it:** sign in and open **Review plan**. Choose a topic and a word limit
+**Using it:** sign in and choose **Review plan** on the home screen or under **All tools**. Choose a topic and a word limit
 from 1 to 20, then select **Generate plan**. The table shows due words, effective
 personal definitions, due dates and scheduling reasons; select a row to read its
 full definition and reason. Changing a filter or re-entering the tab clears the
@@ -240,28 +239,13 @@ private definitions, account isolation, empty/failure states and identical saved
 progress after repeated plan generation. Automated tests run headlessly; they
 are not evidence of a completed personal desktop or TA demonstration.
 
-## UC-13 Recorded pronunciation
+## UC-13 Offline pronunciation
 
-**Primary actor.** A signed-in learner studying a selected word.
-**Preconditions.** A word is selected in Vocabulary, Review later, Flashcards, a
-guided question or the Study word bank.
-**Trigger.** The learner requests the selected word's recorded pronunciation.
-**Success outcome.** The learner hears one recording with its actual accent, source and
-license. Their answer, saved word and study progress stay as they were.
+**Primary actor.** A learner who wants to hear a selected or typed English word.
 
-1. Select a word and, optionally, change the US or UK preference.
-2. Click **Listen**. WordTrail shows a loading status while it finds a recording.
-3. Read the attribution while the recording plays. When it ends, the status shows
-   completion with the same attribution.
-
-**Alternatives and failures.**
-
-- **2a.** If only a different accent is available, the status names the accent actually played.
-- **2b–3a.** Click **Stop**, change words or tabs, sign out or close the window to cancel.
-  Starting another recording replaces the previous request. A late result from
-  that request cannot overwrite the new word's status.
-- **2c–3b.** If lookup, decoding or the sound device fails, WordTrail reports that the recording
-  is unavailable. The learner can keep studying and click **Listen** again.
+1. Choose a word in Vocabulary, Review later, Flashcards, Quiz, guided study or the word bank. A new spelling can also be entered in the word bank.
+2. Choose an accent and click **Listen**. The Windows build synthesizes the spelling locally using the selected US or UK voice. The standalone Java voice produces US English.
+3. The app plays the result, reports the actual voice and preserves the learner's place. **Stop**, selecting a different word or leaving the screen cancels playback. A sound-device error can be retried after checking the output device.
 
 ## UC-14 Back up and restore learning
 
@@ -297,3 +281,36 @@ those records and signs the learner out. Other learners keep their data.
   signed in with their previous records. Fix the storage problem and validate again.
 - **4a.** To undo a completed restore, validate the saved recovery archive and confirm
   it through the same workflow. Credentials, permissions and other accounts are preserved.
+
+## UC-15 Choose a starting level and goal
+
+**Actor and trigger.** After a learner registers, the application opens the first placement question.
+
+1. Start at Level 8. Each correct answer raises the next question's level by one and a wrong or unknown answer lowers it by one. Choose **Skip test and choose my level** at any point to choose a reading band using example words and texts.
+2. After a completed placement, review the recommended level and change it if desired.
+3. Select a level from 1 to 15 and a positive new-word target, then finish setup. Home displays the saved level and goal.
+
+**Alternatives.** Signing out mid-test preserves the exact next question. Existing accounts can change these preferences from Home. A level change that replaces an unfinished round requires confirmation. Completed progress is retained.
+
+## UC-16 Track guided practice achievements
+
+**Actor and trigger.** A signed-in learner starts or finishes a new 20-word round, then opens **Achievements** from Home.
+
+1. Starting the first guided round unlocks the first-use badge.
+2. Finishing new rounds adds 20 practice words per round. The six practice milestones are 100, 200, 500, 1,000, 2,000 and 3,000 words.
+3. The achievements screen displays earned and locked badges, progress and available dates.
+
+**Alternatives.** Placement, unfinished rounds and replaying history add no completed practice words. Earlier profiles can display an earned first-use badge without an exact first-open date.
+
+## UC-17 Review an English essay
+
+**Actor and trigger.** A signed-in learner opens **Write an essay**. Topic generation and drafting are available offline. Online review is available to invited course participants aged 18 or older in Canada through the privately configured course build.
+
+1. Topic practice opens with a question and a supporting task. **New topic** selects a different question. **Free writing** hides the prompt. The draft stays in place, and switching back restores the current topic.
+2. The learner reads the free-tier data-use notice and selects **Review with Gemini**. The service sends the draft, the learner's current WordTrail level and any assigned question to Google. The account name stays on the device. The shared service holds the API key.
+3. The result begins with the submitted text. Spelling and grammar errors have red wavy underlines. Local revision suggestions use yellow for high priority, green for medium and blue for low. Notes explain each correction or suggestion. Whole-essay advice appears below the text.
+4. Scores and suggestions reflect the learner's level. Levels 1–5 emphasize understandable ideas and basic sentences, levels 6–10 emphasize connections and support, and levels 11–15 expect precision and cohesion. A polished draft can have no suggested changes. Topic practice scores spelling, grammar, clarity, organization and topic relevance out of 20 each and explains the relevance score. Free writing scores the first four dimensions out of 25 each.
+5. The learner edits the copy of the submitted draft beneath the feedback and submits a revision. The service sends the revised text with the immediately preceding reviewed draft and up to 6,000 characters of its feedback. Gemini identifies specific improvements and remaining issues, then scores and annotates the revised text. Topic practice reassesses relevance against the original question and explains any drift. Free writing keeps its four scoring dimensions.
+6. After each successful review the new draft becomes the starting point for the next revision. A failed review leaves the learner’s edits and previous result available for retry.
+
+**Alternatives.** Empty or oversized drafts stay local. An unavailable course service, an exhausted quota, incomplete feedback or ungrounded corrections leave the draft and topic available for revision. A clean draft can receive feedback with no corrections. Signing out clears the draft, topic and results.

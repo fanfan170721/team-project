@@ -1,5 +1,6 @@
 package com.wordtrail.usecase;
 
+import com.wordtrail.entity.CurriculumWord;
 import com.wordtrail.entity.LearningProgress;
 import com.wordtrail.entity.QuizAttempt;
 import com.wordtrail.entity.StudyState;
@@ -11,40 +12,31 @@ import com.wordtrail.usecase.port.StudyRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
 /** Durable 20-word mastery loop. Quiz scores and progress are committed with completion. */
 public final class StudyInteractor implements StudyInputBoundary {
-    private final List<Question> catalog;
+    private final StudyQuestionBank bank;
     private final StudyRepository repository;
     private final ProgressRepository progress;
     private final SessionContext session;
     private final Clock clock;
-    private final Random random;
     private final StudyOutputBoundary output;
-    private final int levels;
 
-    public StudyInteractor(List<Question> catalog, StudyRepository repository, ProgressRepository progress,
+    public StudyInteractor(List<? extends CurriculumWord> catalog, StudyRepository repository, ProgressRepository progress,
                            SessionContext session, Clock clock, Random random, StudyOutputBoundary output) {
-        if (catalog.size() < 20) {
-            throw new IllegalArgumentException("Guided study requires at least 20 words.");
-        }
-        this.catalog = List.copyOf(catalog);
-        this.levels = catalog.stream().mapToInt(q -> q.level).max().orElseThrow();
+        this.bank = new StudyQuestionBank(catalog, random);
         this.repository = repository;
         this.progress = progress;
         this.session = session;
         this.clock = clock;
-        this.random = random;
         this.output = output;
     }
 
-    @Override public List<Question> curriculum() { user(); return catalog; }
+    @Override public List<CurriculumWord> curriculum() { user(); return bank.words; }
 
     private String user() {
         return session.requireUser().getUsername();
@@ -70,54 +62,23 @@ public final class StudyInteractor implements StudyInputBoundary {
     @Override public void start() {
         StudyState state = load();
         if (state.round == null || state.round.phase.equals("COMPLETED")) {
-            state.round = create(state, false, false);
+            state.round = createStudyRound(state, false);
             save(state, "Review the 20 words and mark only those you already know.");
         } else {
             output.present(state, "Your saved round is ready to continue.");
         }
     }
 
-    private Round create(StudyState state, boolean assessment, boolean placementRefresh) {
-        List<Question> available = new ArrayList<>(catalog);
-        Collections.shuffle(available, random);
-        if (!assessment) {
-            Comparator<Question> distance = Comparator.comparingInt(q -> Math.abs(q.level - state.level));
-            Comparator<Question> mastered = Comparator.comparingInt(q -> state.mastered.contains(q.id) ? 1 : 0);
-            available.sort(placementRefresh ? distance.thenComparing(mastered) : mastered.thenComparing(distance));
+    private Round createStudyRound(StudyState state, boolean placementRefresh) {
+        state.onboarding = false;
+        if (state.firstRoundAt.isEmpty() && state.round == null && state.history.isEmpty()) {
+            state.firstRoundAt = Instant.now(clock).toString();
         }
         Round round = new Round();
         round.id = UUID.randomUUID().toString();
         round.level = state.level;
-        round.mode = assessment ? "ASSESSMENT" : "STUDY";
-        round.phase = assessment ? "TEST" : "OVERVIEW";
-        // Placement cycles across the sample levels instead of relying on a random imbalance.
-        List<Question> chosen = new ArrayList<>();
-        for (int index = 0; chosen.size() < 20; index++) {
-            int wantedLevel = index % levels + 1;
-            Question word = assessment ? available.stream().filter(q -> q.level == wantedLevel)
-                    .findFirst().orElse(available.get(0)) : available.get(0);
-            available.remove(word);
-            chosen.add(word);
-        }
-        LearningProgress learning = progress.getProgress(user());
-        for (Question word : chosen) {
-            String definition = learning.getDefinitions().getOrDefault("guided-" + word.id, word.definition);
-            List<String> options = new ArrayList<>();
-            options.add(definition);
-            // Keep distractors inside this round's original pool, including single-word retries.
-            for (Question other : chosen) {
-                String alternative = learning.getDefinitions().getOrDefault("guided-" + other.id, other.definition);
-                if (options.stream().noneMatch(option -> option.equalsIgnoreCase(alternative)) && options.size() < 4) {
-                    options.add(alternative);
-                }
-            }
-            if (options.size() != 4) {
-                throw new AppException("This round needs at least four distinct definitions.");
-            }
-            Collections.shuffle(options, random);
-            round.questions.add(new Question(word.id, word.term, definition, word.level, options));
-            round.pending.add(round.pending.size());
-        }
+        Map<String, String> edits = progress.getProgress(user()).getDefinitions();
+        bank.fillStudyRound(round, state, placementRefresh, edits);
         return round;
     }
 
@@ -187,13 +148,21 @@ public final class StudyInteractor implements StudyInputBoundary {
         }
         round.position++;
         String message = correct ? "Correct." : "Answer: " + question.definition;
-        if (round.position < round.pending.size()) {
+        if (assessment) {
+            if (round.position == Round.SIZE) {
+                round.phase = "COMPLETED";
+                round.level = bank.recommendation(round);
+                round.completedAt = Instant.now(clock).toString();
+                message = "Placement complete. Recommended level: L" + round.level + ".";
+            } else {
+                // Legacy placements stored all 20 in advance. Keep the answered prefix and replace only unseen items.
+                round.questions.subList(round.position, round.questions.size()).clear();
+                round.pending.subList(round.position, round.pending.size()).clear();
+                bank.addPlacementWord(round, bank.nextLevel(question, choice), progress.getProgress(user()).getDefinitions());
+            }
             save(state, message);
-        } else if (assessment) {
-            round.phase = "COMPLETED";
-            round.level = Math.min(levels, 1 + round.firstCorrect * levels / 20);
-            round.completedAt = Instant.now(clock).toString();
-            save(state, "Assessment complete. Recommended sample level: L" + round.level + ".");
+        } else if (round.position < round.pending.size()) {
+            save(state, message);
         } else if (round.wrong.isEmpty()) {
             finish(state);
         } else {
@@ -216,8 +185,10 @@ public final class StudyInteractor implements StudyInputBoundary {
                 if (state.mastered.add(word.id) && !round.known.contains(index)) {
                     round.netNew++;
                 }
-                String id = "guided-" + word.id;
-                if (learning.getPersonalWords().stream().noneMatch(existing -> existing.getId().equals(id))) {
+                String legacyId = "guided-" + word.id;
+                boolean hasPrivateCopy = learning.getPersonalWords().stream().anyMatch(w -> w.getId().equals(legacyId));
+                String id = hasPrivateCopy ? legacyId : bank.libraryId(word);
+                if (!hasPrivateCopy && id.equals(legacyId)) {
                     learning = learning.withPersonalWord(new VocabularyWord(id, word.term, "Level " + word.level,
                             word.definition, "", "WordTrail English curriculum; see bundled content credits"));
                 }
@@ -242,8 +213,13 @@ public final class StudyInteractor implements StudyInputBoundary {
     @Override public void assess() {
         StudyState state = load();
         if (state.assessment == null || !state.assessment.adopted.isEmpty()) {
-            state.assessment = create(state, true, false);
-            save(state, "Sample-level placement: 20 questions. Your study round remains saved.");
+            Round placement = new Round();
+            placement.id = UUID.randomUUID().toString();
+            placement.mode = "ASSESSMENT";
+            placement.phase = "TEST";
+            bank.addPlacementWord(placement, (bank.levels + 1) / 2, progress.getProgress(user()).getDefinitions());
+            state.assessment = placement;
+            save(state, "Adaptive placement: 20 questions. Your study round stays saved.");
         } else {
             output.present(state, "Continue your saved assessment or adopt its completed result.");
         }
@@ -261,7 +237,7 @@ public final class StudyInteractor implements StudyInputBoundary {
                 state.history.add(new Round(state.round));
             }
             state.level = assessment.level;
-            state.round = create(state, false, true);
+            state.round = createStudyRound(state, true);
             assessment.adopted = state.round.id;
             save(state, "Level applied. A fresh 20-word round is ready; unfinished work earned no credit.");
         } else {
@@ -277,6 +253,36 @@ public final class StudyInteractor implements StudyInputBoundary {
         state.goalTarget = target;
         state.goalBaseline = state.learned;
         save(state, "Goal starts from today's net-new count.");
+    }
+
+    @Override public void configure(int level, int target, boolean replaceUnfinished) {
+        if (level < 1 || level > bank.levels || target < 1 || target > 1000000) {
+            throw new AppException("Select an available level and a goal from 1 to 1000000 new words.");
+        }
+        StudyState state = load();
+        boolean replace = level != state.level && state.round != null && !state.round.phase.equals("COMPLETED");
+        if (replace && !replaceUnfinished) {
+            throw new AppException("Confirm replacing the unfinished round before changing its level.");
+        }
+        if (state.onboarding && state.assessment != null) {
+            if (state.assessment.phase.equals("COMPLETED")) {
+                state.assessment.adopted = "initial-profile";
+            } else {
+                state.assessment = null;
+            }
+        }
+        state.onboarding = false;
+        state.level = level;
+        if (state.goalTarget != target) {
+            state.goalTarget = target;
+            state.goalBaseline = state.learned;
+        }
+        if (replace) {
+            state.round.phase = "SUPERSEDED";
+            state.history.add(new Round(state.round));
+            state.round = createStudyRound(state, true);
+        }
+        save(state, "Study preferences saved.");
     }
 
     @Override public void replay(String id) {

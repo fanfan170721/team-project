@@ -4,6 +4,7 @@ import com.wordtrail.adapter.AppController;
 import com.wordtrail.adapter.StudyController;
 import com.wordtrail.adapter.StudyPresenter;
 import com.wordtrail.data.StudyContent;
+import com.wordtrail.entity.CurriculumWord;
 import com.wordtrail.adapter.AuthController;
 import com.wordtrail.adapter.AuthPresenter;
 import com.wordtrail.adapter.CatalogController;
@@ -37,6 +38,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Random;
+import java.util.List;
 
 /** Composition root. Only this outer layer knows which adapters implement the ports. */
 public final class Application implements AutoCloseable {
@@ -46,8 +48,14 @@ public final class Application implements AutoCloseable {
     public Application(Path directory) { this(directory, new ResilientDictionaryGateway(), Clock.systemDefaultZone()); }
 
     public Application(Path directory, DictionaryGateway dictionary, Clock clock) {
+        this(directory, dictionary, clock, new com.wordtrail.data.GeminiEssayGateway());
+    }
+
+    public Application(Path directory, DictionaryGateway dictionary, Clock clock,
+                       com.wordtrail.usecase.port.EssayReviewGateway essayGateway) {
         store = new JsonFileStore(directory);
         SessionContext session = new SessionContext();
+        List<CurriculumWord> curriculum = StudyContent.load();
         CatalogUseCase catalog = new CatalogInteractor(store, store, dictionary, session);
         ReviewUseCase review = new ReviewInteractor(store, store, session);
         ReviewPlanViewModel reviewPlanViewModel = new ReviewPlanViewModel();
@@ -79,10 +87,13 @@ public final class Application implements AutoCloseable {
                 personal, export);
         controller.setBackup(new com.wordtrail.adapter.BackupController(new BackupInteractor(store, session)));
         controller.setAudio(new com.wordtrail.adapter.PronunciationController(new PronunciationInteractor(
-                new com.wordtrail.data.DictionaryPronunciationClient(), new com.wordtrail.data.JLayerAudioPlayer()),
+                new com.wordtrail.data.OfflinePronunciationClient(), new com.wordtrail.data.JLayerAudioPlayer()),
                 javax.swing.SwingUtilities::invokeLater));
+        com.wordtrail.adapter.EssayReviewPresenter essayPresenter = new com.wordtrail.adapter.EssayReviewPresenter();
+        controller.setEssay(new com.wordtrail.adapter.EssayReviewController(
+                new EssayReviewInteractor(session, store, essayGateway, essayPresenter), essayPresenter));
         StudyPresenter studyPresenter = new StudyPresenter();
-        controller.setStudy(new StudyController(new StudyInteractor(StudyContent.load(), store, store,
+        controller.setStudy(new StudyController(new StudyInteractor(curriculum, store, store,
                 session, clock, new Random(), studyPresenter), studyPresenter));
     }
 

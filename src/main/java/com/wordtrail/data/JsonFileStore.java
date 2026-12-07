@@ -105,17 +105,25 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
     @Override
     public synchronized void createUser(User user) {
         if (findUser(user.getUsername()).isPresent()) { throw new AppException("That username is already taken."); }
-        update(next -> next.getJSONArray("users").put(new JSONObject()
-                .put("username", user.getUsername()).put("passwordHash", user.getPasswordHash())
-                .put("role", user.getRole().name())));
+        update(next -> {
+            next.getJSONArray("users").put(new JSONObject().put("username", user.getUsername())
+                    .put("passwordHash", user.getPasswordHash()).put("role", user.getRole().name()));
+            StudyState initial = new StudyState();
+            initial.onboarding = true;
+            if (!next.has("guidedStudy")) { next.put("guidedStudy", new JSONObject()); }
+            next.getJSONObject("guidedStudy").put(user.getUsername(), StudyJson.write(initial));
+        });
     }
 
     @Override
     public synchronized List<VocabularyWord> getWords() {
         ensureOpen();
-        List<VocabularyWord> words = new ArrayList<>();
-        for (Object item : root.getJSONArray("words")) { words.add(readWord((JSONObject) item)); }
-        return words;
+        Map<String, VocabularyWord> words = new LinkedHashMap<>(StudyContent.library());
+        for (Object item : root.getJSONArray("words")) {
+            VocabularyWord word = readWord((JSONObject) item);
+            words.put(word.getId(), word);
+        }
+        return new ArrayList<>(words.values());
     }
 
     @Override
@@ -288,7 +296,9 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
                 .put("reviewCounts", new JSONObject(progress.getReviewCounts())).put("lastReviewed", times);
     }
 
-    private static void validate(JSONObject json) {
+    private static void validate(JSONObject json) { validate(json, true); }
+
+    private static void validate(JSONObject json, boolean includeCurriculum) {
         if (json.getInt("schemaVersion") != 1) { throw new IllegalArgumentException("Unsupported schema."); }
         Set<String> users = new HashSet<>();
         for (Object item : json.getJSONArray("users")) {
@@ -304,10 +314,12 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
                 throw new IllegalArgumentException("Invalid word.");
             }
         }
+        Set<String> shared = new HashSet<>(words);
+        if (includeCurriculum) { shared.addAll(StudyContent.library().keySet()); }
         Set<String> questions = new HashSet<>();
         for (Object item : json.getJSONArray("questions")) {
             QuizQuestion question = readQuestion((JSONObject) item);
-            if (!words.contains(question.getWordId()) || !questions.add(question.getId())) {
+            if (!shared.contains(question.getWordId()) || !questions.add(question.getId())) {
                 throw new IllegalArgumentException("Invalid question reference.");
             }
         }
@@ -328,6 +340,7 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
                     throw new IllegalArgumentException("Invalid personal word.");
                 }
             }
+            visible.addAll(shared);
             if (!users.contains(username) || !visible.containsAll(data.getReviewWordIds())
                     || !visible.containsAll(data.getStudiedWordIds()) || !visible.containsAll(data.getDefinitions().keySet())
                     || !visible.containsAll(data.getReviewCounts().keySet()) || !visible.containsAll(data.getLastReviewed().keySet())
@@ -346,6 +359,8 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
         referenced.addAll(learning.getDefinitions().keySet());
         referenced.addAll(learning.getReviewCounts().keySet());
         referenced.addAll(learning.getLastReviewed().keySet());
+        // Old guided rounds already saved private copies. Their original IDs travel with the account.
+        learning.getPersonalWords().forEach(word -> referenced.remove(word.getId()));
         JSONArray shared = new JSONArray();
         for (VocabularyWord word : getWords()) {
             if (referenced.contains(word.getId())) { shared.put(writeWord(word)); }
@@ -385,7 +400,7 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
                     .put("words", payload.getJSONArray("referencedWords")).put("questions", new JSONArray())
                     .put("progress", new JSONObject().put(username, imported))
                     .put("guidedStudy", new JSONObject().put(username, study));
-            validate(isolated);
+            validate(isolated, false);
             // Reuse an identical shared entry; otherwise import its old definition as a private word.
             Map<String, JSONObject> current = new LinkedHashMap<>();
             for (Object item : root.getJSONArray("words")) {
@@ -395,12 +410,19 @@ public final class JsonFileStore implements AccountRepository, ContentRepository
             JSONArray personal = imported.optJSONArray("personalWords");
             if (personal == null) { personal = new JSONArray(); imported.put("personalWords", personal); }
             Map<String, String> remap = new LinkedHashMap<>();
+            Set<String> storedIds = new HashSet<>(current.keySet());
+            for (Object item : payload.getJSONArray("referencedWords")) {
+                String id = ((JSONObject) item).getString("id");
+                VocabularyWord bundled = StudyContent.library().get(id);
+                if (bundled != null) { current.putIfAbsent(id, writeWord(bundled)); }
+            }
             Set<String> used = new HashSet<>(current.keySet());
+            used.addAll(StudyContent.library().keySet());
             for (Object item : personal) { used.add(((JSONObject) item).getString("id")); }
             for (Object item : personal) {
                 JSONObject word = (JSONObject) item;
                 String id = word.getString("id");
-                if (current.containsKey(id)) {
+                if (storedIds.contains(id)) {
                     String replacement = "restored-" + java.util.UUID.randomUUID();
                     remap.put(id, replacement); word.put("id", replacement); used.add(replacement);
                 }

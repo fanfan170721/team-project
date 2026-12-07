@@ -9,6 +9,8 @@ import java.util.Set;
 
 /** Detached persistence snapshot. Interactors copy it before making a durable transition. */
 public final class StudyState {
+    public boolean onboarding;
+    public String firstRoundAt = "";
     public int level = 1;
     public int goalTarget = 100;
     public int goalBaseline;
@@ -23,6 +25,8 @@ public final class StudyState {
     public StudyState() { }
 
     public StudyState(StudyState source) {
+        onboarding = source.onboarding;
+        firstRoundAt = source.firstRoundAt;
         level = source.level;
         goalTarget = source.goalTarget;
         goalBaseline = source.goalBaseline;
@@ -37,6 +41,7 @@ public final class StudyState {
 
     /** Original questions and order survive changes to the current content bank. */
     public static final class Round {
+        public static final int SIZE = 20;
         public String id = "";
         public String phase = "OVERVIEW";
         public String mode = "STUDY";
@@ -78,23 +83,18 @@ public final class StudyState {
         }
     }
 
-    public static final class Question {
-        public final String id;
-        public final String term;
-        public final String definition;
-        public final int level;
+    public static final class Question extends CurriculumWord {
         public final List<String> options;
 
         public Question(String id, String term, String definition, int level, List<String> options) {
-            if (id.isBlank() || term.isBlank() || definition.isBlank() || level < 1 || level > 15
-                    || options.size() != 4 || new LinkedHashSet<>(options).size() != 4
-                    || !options.contains(definition)) {
+            this(id, term, definition, level, options, "");
+        }
+
+        public Question(String id, String term, String definition, int level, List<String> options, String source) {
+            super(id, term, definition, level, source);
+            if (options.size() != 4 || new LinkedHashSet<>(options).size() != 4 || !options.contains(definition)) {
                 throw new IllegalArgumentException("Invalid study question.");
             }
-            this.id = id;
-            this.term = term;
-            this.definition = definition;
-            this.level = level;
             this.options = List.copyOf(options);
         }
     }

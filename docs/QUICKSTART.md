@@ -2,6 +2,18 @@
 
 ## Run the application
 
+### Windows desktop
+
+1. Download `WordTrail-Windows-x64` from a successful [build](https://github.com/fanfan170721/team-project/actions/workflows/ci.yml) and extract the whole ZIP.
+2. Open **WordTrail.exe**. Keep the EXE, `app`, `runtime` and supporting files together. The downloadable version stores accounts and progress in `%LOCALAPPDATA%\WordTrail\profile`.
+3. Create an account to start a 20-question adaptive placement at Level 8. To choose your own level, click **Skip test and choose my level** and check the example reading contexts. Save your level and goal, then click **Start studying**. Returning users see **Continue studying** for a saved round.
+
+For an existing WordTrail profile, close its other window and launch the EXE with `--data-dir` followed by that profile folder. A Windows shortcut can keep this argument for future launches.
+
+To explore the bank, open **Vocabulary**, **Flashcards** or **Quiz** and pick one of the 69 topics. With the topic menu focused, type the first letters to jump to a theme. For example, **Weather and climate** has 26 words and **Animals** has 76. The quiz and flashcard screens show how many words are available. A quiz can use up to 100 different questions. Click **Listen** for offline pronunciation. To hear a spelling outside the bank, open **Home → Word bank**, type the word and press **Listen**.
+
+### Build from source
+
 The project uses Java 11, Maven and Java Swing. CI checks JDK 11 and 17. Install JDK 11 or later and
 Maven 3.9 or later before using the command-line build. From the project root, run:
 
@@ -14,7 +26,7 @@ In IntelliJ IDEA, open `pom.xml`, wait for Maven import, select JDK 11 or later,
 and run `src/main/java/com/wordtrail/app/Main.java`. Keep the working directory
 set to the project root.
 
-On Windows, double-click `run.cmd` in the project root, or run this in PowerShell:
+In a Windows source checkout, double-click `run.cmd` in the project root, or run this in PowerShell:
 
 ```powershell
 .\run.ps1
@@ -61,11 +73,23 @@ See [HANDOFF.md](HANDOFF.md) for current contribution and merge status.
 The first launch asks you to create an administrator. Usernames contain 3–30
 English letters, digits or underscores; passwords contain 8–128 characters.
 Usernames are case-insensitive. No default username or password is provided.
-Setup signs in the new administrator. To create a learner, log out and change
-**Action** to **Register a learner account**. Administrators can also use all
+Setup signs in the new administrator. To create a learner, log out and click
+**Register a learner account**. Administrators can also use all
 learning features.
 
+To build the self-contained Windows folder from the verified JAR, use JDK 17 or later on Windows from the project root:
+
+```sh
+java tools/PackageWindows.java target/wordtrail.jar target/windows
+```
+
+The output is `target/windows/WordTrail/WordTrail.exe`. For a local installation that should always open an existing Java profile, pass that profile directory as the optional third argument. Use a fresh output directory for each build.
+
 ## Use the screens
+
+The home card starts or resumes a 20-word round. The overview lets you mark words you already know. Choose **Learn these words**, then **Next word** until **Start quiz** appears. Click a definition once or press **1–4** to answer. Press **0** for an unknown word. Choose **Listen** when you want to hear a recording.
+
+The home cards open the mistake notebook, round history, review plan, word bank, achievements and backups. Choose **Set level & goal** in the footer to change your preferences. The home dashboard also has direct shortcuts to the following tools.
 
 1. **Vocabulary:** Select a topic or search for a word or meaning. Selecting a
    table row shows its definition and example. **Save for review later** adds it
@@ -97,9 +121,35 @@ learning features.
    choices and select the correct answer. You can add new topics. Online
    lookup can fill a definition, which remains editable before saving.
 
+## Writing an essay
+
+1. Open **Home → Write an essay**. Use the assigned topic, click **New topic**, or choose **Free writing**. You can draft up to 12,000 characters offline.
+2. If you are an invited course participant aged 18 or older in Canada, open the private course build and click **Review with Gemini**. This sends the draft, your current WordTrail level and any assigned topic to Google. Your account name stays on your device. Google may use the material to improve its products, and human reviewers may read it. Submit practice text free of personal, sensitive or confidential details.
+3. Read your original draft at the top. Red wavy underlines mark spelling and grammar errors. For suggested revisions, start with yellow (high priority), then green (medium) and blue (low). The notes below explain changes and include whole-essay advice. Feedback at lower levels focuses on the basics. Higher levels expect more precise and developed writing.
+4. Check the four writing scores. Topic practice adds a fifth score for relevance. The **Your revision** box beneath the feedback starts with the draft you just submitted. Edit it there and select **Submit revision**.
+5. Each new review shows what improved and what still needs work. Topic practice reassesses relevance to the original question each time. For comparison, Google also receives the most recently reviewed draft and up to 6,000 characters of its feedback. If a review fails, your current edits remain available to retry. Copy any text you want to keep before closing WordTrail or signing out.
+
+### Configure the private course review service
+
+The course maintainer completes this setup once. Learners receive a privately configured copy of WordTrail and use the review button directly.
+
+1. In Google AI Studio, create a key in a project on the **Free** tier with billing unlinked. The service calls `gemini-3.1-flash-lite`. Check the project's active quota in AI Studio. [Create a key](https://aistudio.google.com/apikey) · [Model pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) · [Project quotas](https://ai.google.dev/gemini-api/docs/rate-limits)
+2. Create a standalone Google Apps Script project using the V8 runtime. Copy the repository's `Code.gs` into its script editor. In **Project Settings → Script properties**, set `GEMINI_API_KEY` to the Google key. Generate a separate random course access value on your computer (32 random bytes encoded as 64 lowercase hex characters works). Set `WORDTRAIL_DEMO_ACCESS_SHA256` to the lowercase hexadecimal SHA-256 digest of the access value's UTF-8 text, excluding any trailing newline. [Review script](../tools/essay-service/Code.gs) · [Script properties](https://developers.google.com/apps-script/guides/properties)
+3. Choose **Deploy → New deployment → Web app**, execute as the owner, and select **Anyone** so the desktop app can call it without Google sign-in. Authorize the script to connect to the external API and copy the deployment URL ending in `/exec`. The service checks the course access value on every review. It admits at most 4 review requests per minute and 30 per UTC day across the group. Google's own project limits also apply. [Web app deployment](https://developers.google.com/apps-script/guides/web#deploy_a_script_as_a_web_app)
+4. Place `wordtrail-essay.properties` beside `wordtrail.jar`. In the extracted Windows download this is the `app` folder. Set `endpoint` to the deployed URL and `access` to the original random course value. Use these two lines, replacing both placeholders.
+
+```properties
+endpoint=https://script.google.com/macros/s/<deployment-id>/exec
+access=<private-course-access-value>
+```
+
+5. Try an invented practice paragraph through **Review with Gemini** and confirm it returns scores. Distribute the configured copy privately to the eligible course participants. Keep the configuration file out of public releases and CI artifacts. To revoke the copies, replace the script property's access digest and issue the new access value to the group.
+
+For a maintainer testing a standalone build without the course configuration, setting `GEMINI_API_KEY` in the local launch environment also enables direct review.
+
 ## Data and APIs
 
-By default, data is stored in `.wordtrail/wordtrail.json` under the working
+For the command-line JAR and source launcher, data is stored in `.wordtrail/wordtrail.json` under the working
 directory. Close the application before copying this file as a backup. Do not
 commit personal account data; `.gitignore` excludes its directory. To use a
 separate demonstration environment, run:
@@ -124,8 +174,7 @@ current documentation before continuing to use or replacing that adapter.
 
 The course DAO served as a design reference; this project does not copy its
 shared HTTP-server or plaintext-password approach. Dictionary lookup provides
-the external API integration, while local JSON provides persistence. The 16
-sample words and 16 sample questions remain usable offline; online lookup
+the external API integration, while local JSON provides persistence. The 7,504 shared headwords and 16 original starter questions remain usable offline. Online lookup
 reports a connection error when unavailable.
 
 Existing accounts and learning records remain compatible; do not delete

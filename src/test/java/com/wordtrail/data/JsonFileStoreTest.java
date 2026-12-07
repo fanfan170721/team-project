@@ -20,7 +20,7 @@ class JsonFileStoreTest {
     @Test void accountsAndLearningDataSurviveRestartAndStayIsolated() throws Exception {
         String id;
         try (JsonFileStore store = new JsonFileStore(directory)) {
-            assertEquals(16, store.getWords().size());
+            assertEquals(7504, store.getWords().size());
             assertEquals(16, store.getQuestions().size());
             store.createUser(new User("alice", "hash", Role.ADMIN));
             store.createUser(new User("bob", "other-hash", Role.LEARNER));

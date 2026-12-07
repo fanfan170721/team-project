@@ -18,6 +18,17 @@ public final class StudyPresenter implements StudyOutputBoundary {
                 + "  |  Net-new learned: " + state.learned + "  |  Practice words: " + state.practiced
                 + "\nNew-word goal: " + (state.learned - state.goalBaseline) + " / " + state.goalTarget;
         view.goal = state.goalTarget;
+        view.level = state.level;
+        view.mastered = state.mastered.size();
+        view.goalProgress = state.learned - state.goalBaseline;
+        view.onboarding = state.onboarding;
+        view.badges = new ArrayList<>();
+        for (com.wordtrail.entity.StudyAchievement badge : com.wordtrail.entity.StudyAchievement.from(state)) {
+            String date = badge.earnedAt.isEmpty() ? "" : badge.earnedAt.substring(0, Math.min(10, badge.earnedAt.length()));
+            view.badges.add(new Object[]{badge.title, badge.earned() ? "Earned" : "Locked",
+                    badge.progress + " / " + badge.target, date});
+            if (badge.earned()) { view.earnedBadges++; }
+        }
         view.feedback = feedback;
         view.round = render(state.round);
         view.assessment = render(state.assessment);
@@ -44,19 +55,31 @@ public final class StudyPresenter implements StudyOutputBoundary {
     private StudyViewModel.RoundView render(Round round) {
         if (round == null) { return null; }
         StudyViewModel.RoundView view = new StudyViewModel.RoundView();
+        view.level = round.level;
         view.token = round.token();
         view.phase = round.phase;
         view.mode = round.mode;
         view.adopted = !round.adopted.isEmpty();
         String mode = round.mode.equals("ASSESSMENT") ? "Placement"
                 : round.mode.equals("REPLAY") ? "History replay" : "Guided round";
-        String phase = Map.of("OVERVIEW", "Overview", "LEARN", "Learn", "TEST", "Test",
-                "REVIEW", "Review mistakes", "COMPLETED", "Complete", "SUPERSEDED", "Replaced").get(round.phase);
-        view.heading = mode + " · Target L" + round.level + " · " + phase + " · Pass " + round.pass
-                + " · " + Math.min(round.position + 1, round.pending.size()) + " / " + round.pending.size();
+        view.title = Map.of("OVERVIEW", "Round overview", "LEARN", "Learn the words", "TEST", "Choose the meaning",
+                "REVIEW", "Relearn missed words", "COMPLETED", "Round complete", "SUPERSEDED", "Round replaced").get(round.phase);
+        if ("ASSESSMENT".equals(round.mode)) { view.title = round.phase.equals("COMPLETED") ? "Placement result" : "Check my level"; }
+        view.total = "ASSESSMENT".equals(round.mode) ? Round.SIZE : round.pending.size();
+        view.position = Math.min(round.position + 1, view.total);
+        if ("OVERVIEW".equals(round.phase)) {
+            view.heading = mode + " · Mark any words you already know.";
+        } else if ("COMPLETED".equals(round.phase)) {
+            view.heading = mode + " · Level " + round.level;
+        } else if ("ASSESSMENT".equals(round.mode)) {
+            int testedLevel = round.questions.get(round.pending.get(round.position)).level;
+            view.heading = "Adaptive placement · Question " + view.position + " / " + view.total + " · Level " + testedLevel;
+        } else {
+            view.heading = mode + " · Pass " + round.pass + " · " + view.position + " / " + view.total;
+        }
         view.result = round.mode.equals("ASSESSMENT") ? "Score: " + round.firstCorrect
-                + " / 20. Recommended sample level: L" + round.level
-                + ".\nThis is a small sample placement, not a standardized language test."
+                + " / 20. Recommended starting level: L" + round.level
+                + ".\nUse this level to choose your next practice words."
                 : "Round complete. New words learned: " + round.netNew
                 + ".\nAll 20 words are mastered; earlier mistakes remain in your notebook.";
         view.options = Collections.emptyList();
@@ -71,7 +94,7 @@ public final class StudyPresenter implements StudyOutputBoundary {
         view.overview = new ArrayList<>();
         for (int i = 0; i < round.questions.size(); i++) {
             Question q = round.questions.get(i);
-            view.overview.add(new Object[]{round.known.contains(i), q.term, q.definition});
+            view.overview.add(new Object[]{q.term, q.definition, "L" + q.level, round.known.contains(i)});
         }
         return view;
     }

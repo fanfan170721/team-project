@@ -13,6 +13,7 @@ final class StudyJson {
 
     static JSONObject write(StudyState state) {
         JSONObject result = new JSONObject().put("version", 1).put("level", state.level)
+                .put("onboarding", state.onboarding).put("firstRoundAt", state.firstRoundAt)
                 .put("goalTarget", state.goalTarget).put("goalBaseline", state.goalBaseline)
                 .put("learned", state.learned).put("practiced", state.practiced)
                 .put("mastered", state.mastered).put("mistakes", state.mistakes);
@@ -28,6 +29,9 @@ final class StudyJson {
         StudyState state = new StudyState();
         if (json == null) { return state; }
         require(json.getInt("version") == 1);
+        state.onboarding = json.has("onboarding") && json.getBoolean("onboarding");
+        state.firstRoundAt = json.has("firstRoundAt") ? json.getString("firstRoundAt") : "";
+        if (!state.firstRoundAt.isEmpty()) { java.time.Instant.parse(state.firstRoundAt); }
         state.level = json.getInt("level");
         state.goalTarget = json.getInt("goalTarget");
         state.goalBaseline = json.getInt("goalBaseline");
@@ -94,13 +98,25 @@ final class StudyJson {
                     && answer.getInt(2) >= 0 && answer.getInt(2) <= 4);
             round.answers.add(new int[]{answer.getInt(0), answer.getInt(1), answer.getInt(2)});
         }
-        require(!round.id.isBlank() && round.questions.size() == 20 && round.pass > 0
+        int count = round.questions.size();
+        if ("ASSESSMENT".equals(round.mode)) {
+            require(count >= 1 && count <= Round.SIZE && round.pass == 1 && round.pending.size() == count
+                    && round.answers.size() == round.position && (count == Round.SIZE || count == round.position + 1));
+            require("TEST".equals(round.phase) || ("COMPLETED".equals(round.phase) && round.position == Round.SIZE));
+            for (int i = 0; i < count; i++) { require(round.pending.get(i) == i); }
+            for (int i = 0; i < round.answers.size(); i++) {
+                require(round.answers.get(i)[0] == 1 && round.answers.get(i)[1] == i);
+            }
+        } else {
+            require(count == Round.SIZE);
+        }
+        require(!round.id.isBlank() && round.pass > 0
                 && round.level >= 1 && round.level <= 15 && round.position >= 0
                 && round.position <= round.pending.size() && round.firstCorrect >= 0 && round.firstCorrect <= 20
                 && round.netNew >= 0 && round.netNew <= 20
                 && List.of("OVERVIEW", "LEARN", "TEST", "REVIEW", "COMPLETED", "SUPERSEDED").contains(round.phase)
                 && List.of("STUDY", "REPLAY", "ASSESSMENT").contains(round.mode)
-                && round.questions.stream().map(q -> q.id).distinct().count() == 20
+                && round.questions.stream().map(q -> q.id).distinct().count() == count
                 && round.pending.size() == new java.util.HashSet<>(round.pending).size()
                 && round.wrong.size() == new java.util.HashSet<>(round.wrong).size()
                 && round.pending.containsAll(round.wrong)

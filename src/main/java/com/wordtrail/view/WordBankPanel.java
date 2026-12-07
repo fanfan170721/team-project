@@ -12,12 +12,14 @@ final class WordBankPanel extends JPanel {
     WordBankPanel(StudyController study, PronunciationController pronunciation) {
         super(new BorderLayout(6, 6));
         setOpaque(false);
-        DefaultTableModel rows=new DefaultTableModel(new String[]{"Word","Level","English definition"},0) {
+        DefaultTableModel rows=new DefaultTableModel(new String[]{"Word","Level","English definition","Source"},0) {
             @Override public boolean isCellEditable(int row,int column) { return false; }
             @Override public Class<?> getColumnClass(int column) { return column==1?Integer.class:String.class; }
         };
         study.curriculum().forEach(rows::addRow);
         JTable table=new JTable(rows); table.setName("bank.table"); Ui.styleTable(table);
+        // Keep the full attribution in the selection details so long definitions have room in the table.
+        table.removeColumn(table.getColumnModel().getColumn(3));
         table.getColumnModel().getColumn(1).setMaxWidth(65);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         TableRowSorter<DefaultTableModel> sorter=new TableRowSorter<>(rows); table.setRowSorter(sorter);
@@ -28,23 +30,29 @@ final class WordBankPanel extends JPanel {
         filters.add(search,BorderLayout.CENTER); filters.add(count,BorderLayout.EAST);
         add(filters,BorderLayout.NORTH);
         JScrollPane scroll=Ui.scroll(table); scroll.setColumnHeaderView(table.getTableHeader()); add(scroll);
-        JTextArea meaning=Ui.display("Select a word to read its definition or play its recorded pronunciation.");
-        meaning.setName("bank.meaning"); meaning.setRows(2);
+        JTextArea meaning=Ui.display("Select a word, or type any English word to hear it.");
+        meaning.setName("bank.meaning"); meaning.setRows(3);
         PronunciationControls audio=new PronunciationControls(pronunciation);
         JPanel detail=new JPanel(new BorderLayout(0,4)); detail.setOpaque(false);
         detail.add(Ui.scroll(meaning)); detail.add(audio,BorderLayout.SOUTH); add(detail,BorderLayout.SOUTH);
         table.getSelectionModel().addListSelectionListener(event->{
             int selected=table.getSelectedRow();
-            if(selected<0) { meaning.setText("Select a word."); audio.word(""); return; }
+            if(selected<0) { audio.word(search.getText().strip()); return; }
             int row=table.convertRowIndexToModel(selected);
             String term=(String)rows.getValueAt(row,0);
-            meaning.setText(term+" · L"+rows.getValueAt(row,1)+"\n"+rows.getValueAt(row,2));
+            meaning.setText(term+" · L"+rows.getValueAt(row,1)+"\n"+rows.getValueAt(row,2)
+                    +"\nSource: "+rows.getValueAt(row,3));
             meaning.setCaretPosition(0); audio.word(term);
         });
         search.getDocument().addDocumentListener(new DocumentListener() {
             private void apply() {
                 sorter.setRowFilter(RowFilter.regexFilter("(?i)"+Pattern.quote(search.getText().strip()),0,2));
                 count.setText(table.getRowCount()+" / "+rows.getRowCount()+" words");
+                table.clearSelection();
+                String typed = search.getText().strip();
+                meaning.setText(typed.isEmpty() ? "Select a word, or type any English word to hear it."
+                        : "Listen to your spelling: " + typed + "\nSelect a result to read its definition.");
+                audio.word(typed);
             }
             public void insertUpdate(DocumentEvent event) { apply(); }
             public void removeUpdate(DocumentEvent event) { apply(); }

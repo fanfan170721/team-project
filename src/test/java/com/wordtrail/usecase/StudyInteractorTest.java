@@ -55,6 +55,57 @@ class StudyInteractorTest {
     private Round round() { return store.getStudy("allen").round; }
     private Round assessment() { return store.getStudy("allen").assessment; }
 
+    @Test void initialPlacementManualPreferencesAndAwardsSurviveRealStorage() {
+        assertTrue(store.getStudy("allen").onboarding);
+        study.assess();
+        correct(true);
+        assertEquals(1, assessment().position);
+        assertTrue(com.wordtrail.entity.StudyAchievement.from(store.getStudy("allen")).stream().noneMatch(b -> b.earned()));
+        study.configure(2, 150, false);
+        assertFalse(store.getStudy("allen").onboarding);
+        assertNull(assessment());
+        assertEquals(2, store.getStudy("allen").level);
+        assertEquals(150, store.getStudy("allen").goalTarget);
+        assertThrows(AppException.class, () -> study.configure(0, 150, false));
+        assertThrows(AppException.class, () -> study.configure(2, 0, false));
+        study.start();
+        String original = round().id;
+        assertThrows(AppException.class, () -> study.configure(1, 500, false));
+        assertEquals(original, round().id);
+        study.configure(1, 500, true);
+        assertNotEquals(original, round().id);
+        assertEquals("SUPERSEDED", store.getStudy("allen").history.get(0).phase);
+        assertTrue(com.wordtrail.entity.StudyAchievement.from(store.getStudy("allen")).get(0).earned());
+        for (int next = 0; next < 5; next++) {
+            study.start();
+            for (int i = 0; i < 20; i++) { study.known(round().token(), i, true); }
+            study.advance(round().token());
+        }
+        List<com.wordtrail.entity.StudyAchievement> badges = com.wordtrail.entity.StudyAchievement.from(store.getStudy("allen"));
+        assertEquals(7, badges.size());
+        assertEquals("2026-11-27T12:00:00Z", badges.get(0).earnedAt);
+        assertTrue(badges.get(1).earned());
+        assertEquals("2026-11-27T12:00:00Z", badges.get(1).earnedAt);
+        assertFalse(badges.get(2).earned());
+        assertEquals(100, badges.get(2).progress);
+    }
+
+    @Test void completedInitialPlacementCanBeAdjustedBeforeCommittingTheGoal() {
+        study.assess();
+        for (int i = 0; i < 20; i++) { correct(true); }
+        assertEquals("COMPLETED", assessment().phase);
+        failSave = true;
+        assertThrows(AppException.class, () -> study.configure(2, 80, false));
+        assertTrue(store.getStudy("allen").onboarding);
+        failSave = false;
+        study.configure(2, 80, false);
+        assertFalse(store.getStudy("allen").onboarding);
+        assertFalse(assessment().adopted.isEmpty());
+        assertNull(round());
+        study.assess();
+        assertEquals("TEST", assessment().phase);
+    }
+
     private void learnToTest() {
         while (!round().phase.equals("TEST") && !round().phase.equals("COMPLETED")) {
             study.advance(round().token());
@@ -119,6 +170,15 @@ class StudyInteractorTest {
         assertEquals(1, store.getProgress("allen").getAttempts().size());
     }
 
+    private void assertMasteredWordsAccessible(int count) {
+        var mastered = store.getStudy("allen").mastered;
+        var visible = ContentQueries.visibleWords(store, store.getProgress("allen")).stream()
+                .map(com.wordtrail.entity.VocabularyWord::getId).collect(java.util.stream.Collectors.toSet());
+        assertEquals(count, mastered.size());
+        assertTrue(study.curriculum().stream().filter(word -> mastered.contains(word.id))
+                .allMatch(word -> visible.contains(word.libraryId)));
+    }
+
     @Test void knownWordsDoNotInflateNetNewGoalsAndReplayNeverInflatesPractice() {
         study.goal(50);
         study.start();
@@ -147,13 +207,13 @@ class StudyInteractorTest {
         complete();
         assertEquals(35, store.getStudy("allen").learned);
         assertEquals(40, store.getStudy("allen").practiced);
-        assertEquals(40, store.getProgress("allen").getPersonalWords().size());
+        assertMasteredWordsAccessible(40);
         study.start();
         complete();
         study.start();
         complete();
         assertEquals(55, store.getStudy("allen").learned);
-        assertEquals(60, store.getProgress("allen").getPersonalWords().size());
+        assertMasteredWordsAccessible(60);
     }
 
     @Test void everyKnownWordCanCompleteWithoutAnswerAndDoubleCompletionIsRejected() {
@@ -260,7 +320,25 @@ class StudyInteractorTest {
         copy.round.questions.clear();
         copy.assessment.questions.clear();
         assertEquals(20, round().questions.size());
-        assertEquals(20, assessment().questions.size());
+        assertEquals(1, assessment().questions.size());
+    }
+
+    @Test void invalidQuestionOptionsAndRandomBankDistractors() {
+        assertThrows(IllegalArgumentException.class, () -> new Question("id", "word", "answer", 1, List.of("answer")));
+        study = new StudyInteractor(StudyContent.load(), store, store, session, clock, new Random(27),
+                (value, feedback) -> shown = value);
+        study.start();
+        java.util.Set<String> correctWords = new java.util.HashSet<>();
+        java.util.Set<String> distractors = new java.util.HashSet<>();
+        for (Question q : round().questions) { correctWords.add(q.definition); }
+        for (Question q : round().questions) {
+            assertEquals(4, new java.util.HashSet<>(q.options).size());
+            for (String option : q.options) {
+                if (!q.definition.equals(option)) { assertTrue(distractors.add(option)); }
+            }
+        }
+        assertEquals(60, distractors.size());
+        assertTrue(distractors.stream().anyMatch(word -> !correctWords.contains(word)));
     }
 
     @Test void privateDefinitionsAffectNewQuestionsButNeverChangeTheActiveSnapshot() {

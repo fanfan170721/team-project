@@ -22,7 +22,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JSpinner;
-import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
@@ -63,8 +62,11 @@ class ReviewPlanWorkflowTest {
     void openApplicationWithSavedHistory() throws Exception {
         try (Application setup = openApplication()) {
             setup.controller().setup("admin", PASSWORD.toCharArray());
+            setup.controller().study().configure(1, 100, false);
             setup.controller().register("alice", PASSWORD.toCharArray());
+            setup.controller().study().configure(1, 100, false);
             setup.controller().register("bob", PASSWORD.toCharArray());
+            setup.controller().study().configure(1, 100, false);
         }
 
         VocabularyWord anchor = word("anchor", "alpha anchor", NAMED_TOPIC, PUBLIC_DEFINITION);
@@ -199,15 +201,14 @@ class ReviewPlanWorkflowTest {
             control("auth.password", JTextComponent.class).setText(PASSWORD);
         });
         click("auth.submit");
-        onEdt(() -> control("home.tabs", JTabbedPane.class));
+        onEdt(() -> control("home.tools", JComboBox.class));
     }
 
     private void selectTab(String title) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            JTabbedPane tabs = control("home.tabs", JTabbedPane.class);
-            int selected = tabs.indexOfTab(title);
-            assertTrue(selected >= 0, "Missing tab " + title);
-            tabs.setSelectedIndex(selected);
+            JComboBox<?> menu = control("home.tools", JComboBox.class);
+            menu.setSelectedItem(title);
+            assertEquals(title, menu.getSelectedItem());
         });
         awaitIdle();
     }

@@ -1,11 +1,55 @@
 package com.wordtrail.usecase;
 
 import com.wordtrail.entity.LearningProgress;
+import com.wordtrail.entity.CurriculumWord;
+import com.wordtrail.entity.QuizQuestion;
+import java.util.*;
 import com.wordtrail.entity.VocabularyWord;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class QuizInteractorTest {
+    @Test void builtInAndPersonalDefinitionsUseTheFullBankWithoutRepeatingOrOfferingAnotherMeaningOfTheSameWord() {
+        UseCaseFixture f = new UseCaseFixture();
+        f.admin();
+        f.store.words.clear();
+        f.store.questions.clear();
+        f.store.words.add(new VocabularyWord("seed-1", "journey", "Travel", "A trip.", "Example.", "Seed"));
+        f.store.words.add(new VocabularyWord("p1", "transit", "Travel", "Passage.", "Example.", "Personal"));
+        f.store.questions.add(new QuizQuestion("question-1", "seed-1", "What does \"journey\" mean?",
+                List.of("A trip.", "Fixed one", "Fixed two", "Fixed three"), 0));
+        List<CurriculumWord> bank = new ArrayList<>();
+        bank.add(new CurriculumWord("c0", "journey", "Travel from place to place.", 1, "Test"));
+        bank.add(new CurriculumWord("c1", "transit", "Movement between places.", 1, "Test"));
+        for (int j = 0; j < 70; j++) {
+            bank.add(new CurriculumWord("w" + j, "other" + j, "Bank definition " + j, 1, "Test"));
+        }
+        QuizInteractor quiz = new QuizInteractor(f.store, f.store, f.session, f.clock, new Random(5), bank);
+        Set<String> previous = new HashSet<>();
+        boolean changed = false;
+        for (int run = 0; run < 3; run++) {
+            Set<String> wrong = new HashSet<>();
+            QuizUseCase.Question question = quiz.start("Travel", 2);
+            for (int n = 0; n < 2; n++) {
+                boolean journey = question.wordId.equals("seed-1");
+                String answer = journey ? "A trip." : "Passage.";
+                assertFalse(question.options.contains(journey ? "Travel from place to place." : "Movement between places."));
+                for (String option : question.options) {
+                    if (!option.equals(answer)) {
+                        assertFalse(option.startsWith("Fixed "));
+                        assertTrue(wrong.add(option), "Each distractor should be new in this quiz.");
+                    }
+                }
+                assertEquals(n + 1, quiz.answer(question.options.indexOf(answer)).score);
+                if (n == 0) { question = quiz.next(); }
+            }
+            assertTrue(wrong.stream().anyMatch(value -> value.startsWith("Bank definition")));
+            if (run > 0 && !previous.equals(wrong)) { changed = true; }
+            previous = wrong;
+        }
+        assertTrue(changed);
+    }
+
     @Test
     void fewerThanFourDistinctDefinitionsCannotStartOrSaveAnUnanswerableQuiz() {
         UseCaseFixture f = new UseCaseFixture();

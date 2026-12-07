@@ -20,7 +20,7 @@ public final class PronunciationInteractor implements PronunciationUseCase {
         if (cancelled.getAsBoolean()) {
             return;
         }
-        if (word == null || word.isBlank() || word.length() > 100) {
+        if (word == null || word.isBlank()) {
             output.invalidWord();
             return;
         }
@@ -32,7 +32,7 @@ public final class PronunciationInteractor implements PronunciationUseCase {
             Thread.currentThread().interrupt();
             return;
         } catch (IOException | RuntimeException failure) {
-            reportFailure(cancelled, output);
+            if (!cancelled.getAsBoolean()) { output.unavailable(); }
             return;
         }
         if (cancelled.getAsBoolean()) {
@@ -46,17 +46,11 @@ public final class PronunciationInteractor implements PronunciationUseCase {
             Thread.currentThread().interrupt();
             return;
         } catch (Exception failure) {
-            reportFailure(cancelled, output);
+            if (!cancelled.getAsBoolean()) { output.playbackFailed(); }
             return;
         }
         if (!cancelled.getAsBoolean()) {
             output.finished(recording);
-        }
-    }
-
-    private static void reportFailure(BooleanSupplier cancelled, PronunciationOutputBoundary output) {
-        if (!cancelled.getAsBoolean()) {
-            output.unavailable();
         }
     }
 

@@ -5,6 +5,8 @@ of questions. Every member must speak. Label each slide with its speaker and
 check the eventual schedule; the November 15 rubric is still labelled a draft.
 The official slide template is guidance, not a requirement to present all 16 pages.
 
+After signing in, use the home card for guided study. Open **All tools → Vocabulary**, **All tools → Export results** or the **Review plan** home card to demonstrate the three team MVP flows.
+
 ## Prepare a reproducible demonstration
 
 For a prepared synthetic profile, use [Demo preparation](DEMO_PREPARATION.md).

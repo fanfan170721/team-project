@@ -1,145 +1,252 @@
 package com.wordtrail.view;
 
+import com.wordtrail.adapter.PronunciationController;
 import com.wordtrail.adapter.StudyController;
 import com.wordtrail.adapter.StudyViewModel;
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Insets;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.KeyEvent;
+import java.text.ParseException;
 import java.util.function.Supplier;
-import javax.swing.ButtonGroup;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JRadioButton;
+import javax.swing.JProgressBar;
+import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
-import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
+import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.text.View;
 
-/** Guided learning stays separate from free practice, sharing the account and saved progress. */
-final class StudyPanel extends JPanel implements Refreshable {
+final class StudyPanel extends JPanel {
+    enum Page {
+        ROUND("Study"), PLACEMENT("Placement"), WORDS("Word bank"), MISTAKES("Mistake notebook"),
+        HISTORY("Round history"), GOAL("Your level and goal"), ACHIEVEMENTS("Achievements");
+        final String title;
+        Page(String title) { this.title = title; }
+    }
+
     private final StudyController controller;
     private final UiTasks tasks;
-    private final JTextArea summary = Ui.display("");
-    private final JPanel content = new JPanel(new BorderLayout(10, 10));
-    private final JTextArea mistakes = Ui.display("");
-    private final DefaultTableModel historyModel = new DefaultTableModel(
-            new String[]{"Completed", "Mode", "Status", "Level", "First correct", "Net new"}, 0) {
-        @Override public boolean isCellEditable(int row, int column) { return false; }
-    };
-    private final JTable history = new JTable(historyModel);
-    private final JSpinner goal = new JSpinner(new SpinnerNumberModel(100, 1, 1000000, 10));
-    private final JTabbedPane pages = new JTabbedPane();
-    private StudyViewModel model;
-    private boolean assessing;
+    private final Runnable home;
+    private final JButton manual = Ui.button("onboarding.manual", "Skip test and choose my level");
+    private final PronunciationController pronunciation;
     private final PronunciationControls audio;
+    private final JLabel title = Ui.heading("Study", 29);
+    private final JPanel content = new JPanel(new BorderLayout(12, 12));
+    private WordBankPanel bank;
+    private Page page;
 
-    StudyPanel(StudyController controller, UiTasks tasks) { this(controller, tasks, null); }
-    StudyPanel(StudyController controller, UiTasks tasks, com.wordtrail.adapter.PronunciationController pronunciation) {
-        super(new BorderLayout());
-        audio = new PronunciationControls(pronunciation);
+    StudyPanel(StudyController controller, UiTasks tasks, PronunciationController pronunciation, Runnable home) {
+        super(new BorderLayout(0, 12));
         this.controller = controller;
         this.tasks = tasks;
-        JPanel page = Ui.page("Guided study", "Learn 20 words. Revisit mistakes. Keep every step.");
-        JPanel body = new JPanel(new BorderLayout(10, 10));
-        body.setOpaque(false);
-        summary.setName("study.summary");
-        summary.setRows(2);
-        summary.setFont(summary.getFont().deriveFont(13f));
-        body.add(summary, BorderLayout.NORTH);
+        this.home = home;
+        this.pronunciation = pronunciation;
+        audio = new PronunciationControls(pronunciation);
+        setBackground(Ui.BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(20, 30, 18, 30));
         content.setOpaque(false);
-        pages.setName("study.pages");
-        pages.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 13));
-        pages.addTab("Current round", content);
-        mistakes.setName("study.mistakes");
-        pages.addTab("Mistake notebook", Ui.scroll(mistakes));
-        JPanel historyPage = new JPanel(new BorderLayout(0, 8));
-        history.setName("study.history");
-        Ui.styleTable(history);
-        javax.swing.JScrollPane historyScroll = Ui.scroll(history);
-        historyScroll.setColumnHeaderView(history.getTableHeader());
-        historyPage.add(historyScroll);
-        JButton replay = Ui.button("study.replay", "Replay selected round");
-        replay.addActionListener(event -> {
-            int row = history.getSelectedRow();
-            if (model == null || row < 0 || !model.history.get(row).completed) {
-                tasks.message("Select a completed round in history.");
-                return;
-            }
-            assessing = false;
-            pages.setSelectedIndex(0);
-            run(() -> controller.replay(model.history.get(row).id));
-        });
-        historyPage.add(replay, BorderLayout.SOUTH);
-        pages.addTab("Round history", historyPage);
-        pages.addTab("Word bank", new WordBankPanel(controller, pronunciation));
-        pages.addChangeListener(event -> { if (pronunciation != null) { pronunciation.stop(); } });
-        body.add(pages, BorderLayout.CENTER);
-        JPanel footer = new JPanel(new BorderLayout(0, 5));
-        footer.setOpaque(false);
-        JButton start = Ui.button("study.start", "Start / resume round");
-        start.addActionListener(event -> {
-            assessing = false;
-            pages.setSelectedIndex(0);
-            run(controller::start);
-        });
-        JButton placement = Ui.button("study.assess", "Retake placement");
-        placement.addActionListener(event -> {
-            assessing = true;
-            pages.setSelectedIndex(0);
-            run(controller::assess);
-        });
-        JButton setGoal = Ui.button("study.goal.save", "Set new-word goal");
-        goal.setName("study.goal");
-        setGoal.addActionListener(event -> {
-            try {
-                goal.commitEdit();
-                run(() -> controller.goal((Integer) goal.getValue()));
-            } catch (java.text.ParseException failure) {
-                tasks.message("Enter a whole-number goal from 1 to 1000000.");
-            }
-        });
-        footer.add(Ui.row(start, placement, goal, setGoal), BorderLayout.NORTH);
-        body.add(footer, BorderLayout.SOUTH);
-        page.add(body, BorderLayout.CENTER);
-        add(page);
+        title.setIcon(Ui.icon("learning", 36, 36));
+        title.setIconTextGap(11);
+        JPanel heading = new JPanel(new BorderLayout(12, 0));
+        heading.setOpaque(false);
+        heading.add(title, BorderLayout.WEST);
+        manual.addActionListener(event -> open(Page.GOAL));
+        manual.setVisible(false);
+        heading.add(manual, BorderLayout.EAST);
+        add(heading, BorderLayout.NORTH);
+        add(content, BorderLayout.CENTER);
     }
 
-    @Override public void refresh() { run(controller::show); }
-
-    private void run(Supplier<StudyViewModel> action) {
-        tasks.run("Saving guided study", action, this::render);
-    }
-
-    private void render(StudyViewModel value) {
-        model = value;
-        summary.setText(value.summary);
-        tasks.message(value.feedback.isEmpty() ? "Guided study ready." : value.feedback);
-        mistakes.setText(value.mistakes);
-        mistakes.setCaretPosition(0);
-        goal.setValue(value.goal);
-        historyModel.setRowCount(0);
-        value.history.forEach(row -> historyModel.addRow(row.cells));
+    void open(Page destination) {
+        page = destination;
+        manual.setVisible(false);
+        title.setText(page.title);
+        audio.word("");
         content.removeAll();
-        StudyViewModel.RoundView round = assessing ? value.assessment : value.round;
-        audio.word(round == null ? "" : round.word);
-        if (round == null) {
-            content.add(Ui.display("Start a 20-word round, or take a sample-level placement.\n"
-                    + "Your progress is saved after every action. Completed learning joins your library and results."));
+        if (page == Page.WORDS) {
+            if (bank == null) { bank = new WordBankPanel(controller, pronunciation); }
+            content.add(bank);
+        } else if (page == Page.ROUND) {
+            run(controller::start);
+        } else if (page == Page.PLACEMENT) {
+            run(controller::assess);
         } else {
-            content.add(Ui.muted(round.heading, 13), BorderLayout.NORTH);
-            if (round.phase.equals("OVERVIEW")) { overview(round); }
-            else if (round.phase.equals("COMPLETED")) { completed(round); }
-            else { question(round); }
+            run(controller::show);
         }
         revalidate();
         repaint();
     }
 
+    private void run(Supplier<StudyViewModel> action) {
+        tasks.run("Loading study", action, this::render);
+    }
+
+    private void render(StudyViewModel value) {
+        content.removeAll();
+        title.setText(page.title);
+        tasks.message(value.feedback.isEmpty() ? "Ready" : value.feedback);
+        manual.setVisible(value.onboarding && page == Page.PLACEMENT);
+        if (manual.isVisible() && value.assessment != null) {
+            manual.setText("COMPLETED".equals(value.assessment.phase) ? "Choose my own level" : "Skip test and choose my level");
+        }
+        if (page == Page.ACHIEVEMENTS) {
+            badges(value);
+        } else if (page == Page.HISTORY) {
+            history(value);
+        } else if (page == Page.GOAL) {
+            goal(value);
+        } else if (page == Page.MISTAKES) {
+            JTextArea mistakes = Ui.display(value.mistakes);
+            mistakes.setName("study.mistakes");
+            content.add(Ui.scroll(mistakes));
+        } else {
+            boolean assessing = page == Page.PLACEMENT;
+            StudyViewModel.RoundView round = assessing ? value.assessment : value.round;
+            title.setText(round.title);
+            audio.word(round.word);
+            JLabel step = Ui.muted(round.heading, 14);
+            step.setName("study.step");
+            content.add(step, BorderLayout.NORTH);
+            if (assessing && value.onboarding && "COMPLETED".equals(round.phase)) {
+                title.setText("Your placement result");
+                JPanel result = Ui.surface(new BorderLayout(0, 18), 24);
+                result.add(Ui.display(round.result), BorderLayout.CENTER);
+                JButton next = Ui.primaryButton("onboarding.next", "Choose my goal");
+                next.addActionListener(event -> open(Page.GOAL));
+                result.add(rightAligned(next), BorderLayout.SOUTH);
+                content.add(result);
+            } else if ("OVERVIEW".equals(round.phase)) { overview(round); }
+            else if ("COMPLETED".equals(round.phase)) { completed(round, assessing); }
+            else { question(round, assessing); }
+        }
+        revalidate();
+        repaint();
+    }
+
+    private void history(StudyViewModel value) {
+        DefaultTableModel rows = new DefaultTableModel(
+                new String[]{"Completed", "Mode", "Status", "Level", "First correct", "New words"}, 0) {
+            @Override public boolean isCellEditable(int row, int column) { return false; }
+        };
+        value.history.forEach(item -> rows.addRow(item.cells));
+        JTable table = new JTable(rows);
+        table.setName("study.history");
+        Ui.styleTable(table);
+        JScrollPane scroll = Ui.scroll(table);
+        scroll.setColumnHeaderView(table.getTableHeader());
+        content.add(scroll);
+        JButton replay = Ui.button("study.replay", "Replay selected round");
+        replay.addActionListener(event -> {
+            int index = table.getSelectedRow();
+            if (index < 0 || !value.history.get(index).completed) {
+                tasks.message("Select a completed round to replay.");
+                return;
+            }
+            tasks.run("Opening replay", () -> controller.replay(value.history.get(index).id), restored -> {
+                page = Page.ROUND;
+                render(restored);
+            });
+        });
+        content.add(Ui.row(replay), BorderLayout.SOUTH);
+    }
+
+    private void badges(StudyViewModel value) {
+        DefaultTableModel rows = new DefaultTableModel(
+                new String[]{"Achievement", "Status", "Progress", "Date earned (UTC)"}, 0) {
+            @Override public boolean isCellEditable(int row, int column) { return false; }
+        };
+        value.badges.forEach(rows::addRow);
+        JTable table = new JTable(rows);
+        table.setName("study.badges");
+        Ui.styleTable(table);
+        JScrollPane scroll = Ui.scroll(table);
+        scroll.setColumnHeaderView(table.getTableHeader());
+        content.add(Ui.muted(value.earnedBadges + " of " + value.badges.size()
+                + " earned. Each completed new round counts 20 practice words.", 14), BorderLayout.NORTH);
+        content.add(scroll, BorderLayout.CENTER);
+    }
+
+    private void goal(StudyViewModel value) {
+        boolean recommended = value.onboarding && value.assessment != null && "COMPLETED".equals(value.assessment.phase);
+        int firstLevel = recommended ? value.assessment.level : value.level;
+        JSpinner level = new JSpinner(new SpinnerNumberModel(firstLevel, 1, 15, 1));
+        level.setName("study.level");
+        level.getAccessibleContext().setAccessibleName("Starting vocabulary level");
+        JSpinner target = new JSpinner(new SpinnerNumberModel(value.goal, 1, 1000000, 10));
+        target.setName("study.goal");
+        target.getAccessibleContext().setAccessibleName("New-word goal");
+        javax.swing.JCheckBox replace = new javax.swing.JCheckBox("Replace my unfinished round with 20 words at the new level");
+        replace.setName("study.replace");
+        replace.setOpaque(false);
+        boolean active = value.round != null && !"COMPLETED".equals(value.round.phase);
+        replace.setVisible(false);
+        level.addChangeListener(event -> {
+            replace.setSelected(false);
+            replace.setVisible(active && !level.getValue().equals(value.level));
+            revalidate();
+        });
+        JButton save = Ui.primaryButton("study.goal.save", value.onboarding ? "Finish setup" : "Save preferences");
+        save.addActionListener(event -> {
+            try {
+                level.commitEdit();
+                target.commitEdit();
+                int selectedLevel = (Integer) level.getValue();
+                int selectedGoal = (Integer) target.getValue();
+                boolean confirmed = replace.isSelected();
+                tasks.run("Saving study preferences", () -> controller.configure(selectedLevel, selectedGoal, confirmed),
+                        saved -> home.run());
+            } catch (ParseException invalid) {
+                tasks.message("Enter a whole-number level and goal.");
+            }
+        });
+        JPanel card = Ui.surface(new BorderLayout(0, 12), 24);
+        card.add(Ui.label(recommended ? "Your placement suggests Level " + firstLevel + ". You can adjust it here."
+                : "Choose your starting level and how many new words you want to learn.", 16), BorderLayout.NORTH);
+        JPanel fields = new JPanel(new java.awt.GridBagLayout());
+        fields.setOpaque(false);
+        Ui.formRow(fields, 0, "Level (1–15)", level);
+        Ui.formRow(fields, 1, "New words to learn", target);
+        JPanel settings = new JPanel(new BorderLayout(0, 12));
+        settings.setOpaque(false);
+        settings.add(fields, BorderLayout.NORTH);
+        JTextArea guide = Ui.display("Choose the reading you can usually follow. These are approximate examples for this word bank."
+                + "\n\nLevels 1–3   Everyday English: family, places and routines (family, week)."
+                + "\nLevels 4–7   Everyday articles and school texts (explore, democracy)."
+                + "\nLevels 8–10   English-language middle-school reading: science and social studies (calculation, immigration)."
+                + "\nLevels 11–13   High-school reading: analysis and subject vocabulary (genre, specification)."
+                + "\nLevels 14–15   Advanced reading: academic and specialist writing (advocacy, niche).");
+        guide.setName("study.levelGuide");
+        guide.setFont(guide.getFont().deriveFont(14f));
+        guide.getAccessibleContext().setAccessibleName("Reading examples for all 15 levels");
+        settings.add(guide, BorderLayout.CENTER);
+        card.add(settings, BorderLayout.CENTER);
+        JPanel actions = new JPanel(new BorderLayout(0, 6));
+        actions.setOpaque(false);
+        actions.add(replace, BorderLayout.NORTH);
+        actions.add(rightAligned(save), BorderLayout.SOUTH);
+        JScrollPane optionsScroll = Ui.scroll(card);
+        optionsScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        content.add(optionsScroll, BorderLayout.CENTER);
+        content.add(actions, BorderLayout.SOUTH);
+    }
+
     private void overview(StudyViewModel.RoundView round) {
-        DefaultTableModel rows = new DefaultTableModel(new String[]{"Already known", "Word", "Definition"}, 0) {
-            @Override public Class<?> getColumnClass(int column) { return column == 0 ? Boolean.class : String.class; }
-            @Override public boolean isCellEditable(int row, int column) { return column == 0; }
+        DefaultTableModel rows = new DefaultTableModel(new String[]{"Word", "Definition", "Level", "Known"}, 0) {
+            @Override public Class<?> getColumnClass(int column) { return column == 3 ? Boolean.class : String.class; }
+            @Override public boolean isCellEditable(int row, int column) { return column == 3; }
             @Override public void setValueAt(Object value, int row, int column) {
                 run(() -> controller.known(round.token, row, Boolean.TRUE.equals(value)));
             }
@@ -148,91 +255,162 @@ final class StudyPanel extends JPanel implements Refreshable {
         JTable table = new JTable(rows);
         table.setName("study.overview");
         Ui.styleTable(table);
-        table.getColumnModel().getColumn(0).setMaxWidth(130);
-        table.getColumnModel().getColumn(1).setPreferredWidth(180);
-        table.getColumnModel().getColumn(2).setPreferredWidth(600);
+        table.getColumnModel().getColumn(0).setPreferredWidth(140);
+        table.getColumnModel().getColumn(1).setPreferredWidth(510);
+        table.getColumnModel().getColumn(2).setMaxWidth(75);
+        table.getColumnModel().getColumn(3).setMaxWidth(120);
         javax.swing.JScrollPane overviewScroll = Ui.scroll(table);
         overviewScroll.setColumnHeaderView(table.getTableHeader());
         content.add(overviewScroll, BorderLayout.CENTER);
         JButton begin = Ui.primaryButton("study.advance", "Learn these words");
         begin.addActionListener(event -> run(() -> controller.advance(round.token)));
-        content.add(begin, BorderLayout.SOUTH);
+        content.add(rightAligned(begin), BorderLayout.SOUTH);
     }
 
-    private void question(StudyViewModel.RoundView round) {
-        JPanel card = Ui.surface(new BorderLayout(8, 6), 8);
-        JTextArea term = Ui.display(round.word);
+    private void question(StudyViewModel.RoundView round, boolean assessing) {
+        JPanel card = Ui.surface(new BorderLayout(10, 15), 24);
+        JPanel word = new JPanel(new BorderLayout(0, 6));
+        word.setOpaque(false);
+        JLabel term = Ui.heading(round.word, 42);
         term.setName("study.word");
-        term.setFont(term.getFont().deriveFont(java.awt.Font.BOLD, 25));
-        term.setRows(1);
-        JPanel wordHeader = new JPanel(new BorderLayout(8, 0));
-        wordHeader.setOpaque(false);
-        wordHeader.add(Ui.scroll(term), BorderLayout.CENTER);
-        audio.setPreferredSize(new java.awt.Dimension(400, 30));
-        wordHeader.add(audio, BorderLayout.EAST);
-        card.add(wordHeader, BorderLayout.NORTH);
-        if (round.phase.equals("TEST")) {
-            JPanel options = new JPanel(new GridLayout(2, 2, 8, 6));
-            options.setOpaque(false);
-            ButtonGroup group = new ButtonGroup();
-            JRadioButton[] choices = new JRadioButton[4];
-            for (int index = 0; index < 4; index++) {
-                choices[index] = new JRadioButton(String.valueOf((char) ('A' + index)));
-                choices[index].setName("study.choice" + index);
-                choices[index].setOpaque(false);
-                choices[index].getAccessibleContext().setAccessibleDescription(round.options.get(index));
-                group.add(choices[index]);
-                JPanel answer = Ui.surface(new BorderLayout(5, 0), 4);
-                answer.add(choices[index], BorderLayout.WEST);
-                JTextArea text = Ui.display(round.options.get(index));
-                text.setRows(2);
-                text.setName("study.choiceText" + index);
-                answer.add(Ui.scroll(text));
-                options.add(answer);
+        term.setHorizontalAlignment(SwingConstants.CENTER);
+        term.setToolTipText(round.word);
+        word.add(term, BorderLayout.NORTH);
+        JPanel audioRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
+        audioRow.setOpaque(false);
+        audioRow.add(audio);
+        word.add(audioRow, BorderLayout.SOUTH);
+        card.add(word, BorderLayout.NORTH);
+        if ("TEST".equals(round.phase)) {
+            JPanel answers = new AnswerList();
+            answers.setOpaque(false);
+            for (int index = 0; index < round.options.size(); index++) {
+                int answer = index;
+                String meaning = round.options.get(index);
+                JButton choice = Ui.button("study.choice" + index, "");
+                choice.putClientProperty("html.disable", false);
+                String number = Integer.toString(index + 1);
+                String escaped = meaning.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+                choice.setText("<html><b>" + number + ".</b>&nbsp;&nbsp; " + escaped + "</html>");
+                choice.getAccessibleContext().setAccessibleName(number + ". " + meaning);
+                choice.setToolTipText("Answer " + number + ". " + meaning);
+                choice.setHorizontalAlignment(SwingConstants.LEADING);
+                choice.setVerticalAlignment(SwingConstants.TOP);
+                choice.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
+                choice.setFont(choice.getFont().deriveFont(Font.PLAIN, 16f));
+                choice.addActionListener(event -> run(() -> controller.answer(round.token, answer, assessing)));
+                bindAnswer(card, index + 1, choice);
+                answers.add(choice);
             }
-            card.add(options);
-            JButton submit = Ui.primaryButton("study.submit", "Submit answer");
-            submit.addActionListener(event -> {
-                for (int index = 0; index < 4; index++) {
-                    if (choices[index].isSelected()) {
-                        int selected = index;
-                        run(() -> controller.answer(round.token, selected, assessing));
-                        return;
-                    }
-                }
-                tasks.message("Select an answer, or choose I don't know.");
-            });
+            JScrollPane scroll = Ui.scroll(answers);
+            scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            card.add(scroll, BorderLayout.CENTER);
             JButton unknown = Ui.button("study.unknown", "I don't know");
             unknown.addActionListener(event -> run(() -> controller.answer(round.token, 4, assessing)));
-            card.add(Ui.row(submit, unknown), BorderLayout.SOUTH);
+            bindAnswer(card, 0, unknown);
+            JPanel bottom = new JPanel(new BorderLayout(0, 5));
+            bottom.setOpaque(false);
+            bottom.add(unknown, BorderLayout.CENTER);
+            bottom.add(Ui.muted("1–4 to answer   ·   0 for I don't know", 12), BorderLayout.SOUTH);
+            card.add(bottom, BorderLayout.SOUTH);
         } else {
             JTextArea meaning = Ui.display(round.definition);
             meaning.setName("study.meaning");
-            card.add(Ui.scroll(meaning));
-            JButton next = Ui.primaryButton("study.advance", "Next learning step");
+            meaning.setFont(meaning.getFont().deriveFont(21f));
+            card.add(Ui.scroll(meaning), BorderLayout.CENTER);
+            JButton next = Ui.primaryButton("study.advance", round.position == round.total ? "Start quiz" : "Next word");
             next.addActionListener(event -> run(() -> controller.advance(round.token)));
-            card.add(next, BorderLayout.SOUTH);
+            JProgressBar meter = new JProgressBar(0, round.total);
+            meter.setName("study.progress");
+            meter.setValue(round.position);
+            meter.setForeground(Ui.ACCENT);
+            meter.setPreferredSize(new Dimension(150, 7));
+            meter.getAccessibleContext().setAccessibleName("Words reviewed this pass");
+            JPanel below = new JPanel(new BorderLayout(0, 10));
+            below.setOpaque(false);
+            below.add(meter, BorderLayout.NORTH);
+            below.add(rightAligned(next), BorderLayout.SOUTH);
+            card.add(below, BorderLayout.SOUTH);
         }
-        content.add(card);
+        content.add(card, BorderLayout.CENTER);
     }
 
-    private void completed(StudyViewModel.RoundView round) {
-        content.add(Ui.scroll(Ui.display(round.result)));
+    private static JPanel rightAligned(JButton button) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        row.setOpaque(false);
+        row.add(button);
+        return row;
+    }
+
+    private static void bindAnswer(JPanel card, int digit, JButton button) {
+        java.awt.event.ActionListener select = event -> {
+            if (button.isEnabled()) { button.doClick(0); }
+        };
+        card.registerKeyboardAction(select, KeyStroke.getKeyStroke(KeyEvent.VK_0 + digit, 0, true),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+        card.registerKeyboardAction(select, KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0 + digit, 0, true),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+    }
+
+    /** Keeps wrapped options readable when the window is narrow or a personal definition is long. */
+    private static final class AnswerList extends JPanel {
+        private static final int GAP = 8;
+        AnswerList() { super(null); }
+
+        private int neededHeight(JButton answer, int width) {
+            View text = (View) answer.getClientProperty(BasicHTML.propertyKey);
+            Insets padding = answer.getInsets();
+            text.setSize(Math.max(1, width - padding.left - padding.right - 4), 0);
+            return Math.max(40, (int) Math.ceil(text.getPreferredSpan(View.Y_AXIS))
+                    + padding.top + padding.bottom + 2);
+        }
+
+        private int contentHeight(int width) {
+            int height = Math.max(0, getComponentCount() - 1) * GAP;
+            for (Component component : getComponents()) {
+                height += neededHeight((JButton) component, width);
+            }
+            return height;
+        }
+
+        @Override public Dimension getPreferredSize() {
+            int width = getParent() == null ? 500 : Math.max(100, getParent().getWidth());
+            return new Dimension(1, contentHeight(width));
+        }
+
+        @Override public void doLayout() {
+            int width = getWidth();
+            int extra = Math.max(0, getHeight() - contentHeight(width)) / Math.max(1, getComponentCount());
+            int y = 0;
+            for (Component component : getComponents()) {
+                int height = neededHeight((JButton) component, width) + extra;
+                component.setBounds(0, y, width, height);
+                y += height + GAP;
+            }
+        }
+    }
+
+    private void completed(StudyViewModel.RoundView round, boolean assessing) {
+        JTextArea result = Ui.display(round.result);
+        result.setFont(result.getFont().deriveFont(19f));
+        content.add(Ui.scroll(result));
         if (assessing) {
-            JPanel actions = new JPanel(new GridLayout(0, 1, 0, 8));
+            JPanel actions = new JPanel(new BorderLayout(0, 6));
             actions.setOpaque(false);
-            actions.add(Ui.display("Applying this result replaces unfinished learning without completion credit.\n"
-                    + "Completed history, mastery and your goal stay intact. The English bank spans 15 uncalibrated learning levels."));
+            actions.add(Ui.label("Applying this level replaces your unfinished round and keeps completed progress.", 14),
+                    BorderLayout.NORTH);
             JButton adopt = Ui.primaryButton("study.adopt", "Apply level and start fresh 20 words");
             adopt.setEnabled(!round.adopted);
-            adopt.addActionListener(event -> {
-                tasks.run("Applying placement", () -> controller.adopt(round.token), value -> {
-                    assessing = false;
-                    render(value);
-                });
-            });
-            actions.add(adopt);
+            adopt.addActionListener(event -> tasks.run("Applying placement", () -> controller.adopt(round.token), value -> {
+                page = Page.ROUND;
+                render(value);
+            }));
+            actions.add(adopt, BorderLayout.SOUTH);
             content.add(actions, BorderLayout.SOUTH);
+        } else {
+            JButton another = Ui.primaryButton("study.nextRound", "Start another round");
+            another.addActionListener(event -> open(Page.ROUND));
+            content.add(another, BorderLayout.SOUTH);
         }
     }
 }

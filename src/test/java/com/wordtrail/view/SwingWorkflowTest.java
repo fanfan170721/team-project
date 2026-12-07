@@ -48,6 +48,38 @@ class SwingWorkflowTest {
         panel = edt(() -> { AppPanel root = new AppPanel(application.controller()); root.setSize(1080, 780); layout(root); return root; });
     }
 
+    @Test void expandedTopicsShowTheirPoolSizesAndStartRealQuizzesAndDecks() throws Exception {
+        authenticate("admin", true);
+        int expectedOptions = application.controller().browse(null, "").topics.size() + 1;
+        assertEquals(70, expectedOptions); // Includes the unfiltered selection.
+        assertEquals(expectedOptions, edt(() -> topicSelector("library.topic").getItemCount()));
+        String topic = "Weather and climate";
+        assertTrue(edt(() -> topicSelector("library.topic").selectWithKeyChar('w')));
+        assertEquals(topic, edt(() -> Ui.topic(topicSelector("library.topic"))));
+        idle();
+        assertEquals(26, edt(() -> component("library.table", JTable.class).getRowCount()));
+        int pool = application.controller().browse(topic, "").words.size();
+        assertEquals(26, pool);
+        tab(1);
+        assertEquals(expectedOptions, edt(() -> topicSelector("flash.topic").getItemCount()));
+        edt(() -> { Ui.selectTopic(topicSelector("flash.topic"), topic); return null; });
+        assertEquals(pool + " words in this pool", edt(() -> component("flash.pool", JLabel.class).getText()));
+        click("flash.start");
+        assertTrue(edt(() -> component("flash.counter", JLabel.class).getText()).contains("of " + pool));
+        snapshot("topic-flashcards");
+        tab(2);
+        assertEquals(expectedOptions, edt(() -> topicSelector("quiz.topic").getItemCount()));
+        edt(() -> {
+            Ui.selectTopic(topicSelector("quiz.topic"), topic);
+            component("quiz.count", JSpinner.class).setValue(100);
+            return null;
+        });
+        assertEquals(pool + " words in this pool", edt(() -> component("quiz.pool", JLabel.class).getText()));
+        click("quiz.start");
+        assertEquals("Question 1 of " + pool, edt(() -> component("quiz.counter", JLabel.class).getText()));
+        snapshot("topic-quiz");
+    }
+
     @Test void allSevenStoriesWorkThroughTheUIAndSurviveRestart() throws Exception {
         authenticate("admin", true);
         assertHomeTabs(true);
@@ -110,11 +142,11 @@ class SwingWorkflowTest {
         assertTrue(edt(() -> component("quiz.feedback", JTextArea.class).getText()).contains("1 / 1 (100%)"));
         snapshot("05-quiz");
         tab(4);
-        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 17"));
+        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 7505"));
         assertEquals(2, edt(() -> component("progress.history", JTable.class).getRowCount()));
         snapshot("06-progress");
         click("account.logout");
-        edt(() -> { component("auth.mode", JComboBox.class).setSelectedIndex(1); return null; });
+        edt(() -> { component("auth.mode", JButton.class).doClick(0); return null; });
         authenticate("learner", true);
         assertHomeTabs(false);
         tab(3);
@@ -128,7 +160,7 @@ class SwingWorkflowTest {
         assertEquals(1, edt(() -> component("review.table", JTable.class).getRowCount()));
         tab(4);
         assertEquals(2, edt(() -> component("progress.history", JTable.class).getRowCount()));
-        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 17"));
+        assertTrue(edt(() -> component("progress.summary", JTextArea.class).getText()).contains("Words studied: 1 / 7505"));
     }
 
     @Test void mismatchedPasswordsShowAnErrorAndDoNotLeaveTheUIBusy() throws Exception {
@@ -141,14 +173,14 @@ class SwingWorkflowTest {
 
     @Test void personalEditingReviewCountsSortingAndQuizWorkForLearnersAndPersist() throws Exception {
         authenticate("admin", true); click("account.logout");
-        edt(() -> { component("auth.mode", JComboBox.class).setSelectedIndex(1); return null; });
+        edt(() -> { component("auth.mode", JButton.class).doClick(0); return null; });
         authenticate("alice", true);
         click("library.add");
         text("library.editor.term", "serendipity"); text("library.editor.topic", "My words");
         text("library.editor.definition", "A fortunate discovery.");
         text("library.editor.example", "A moment of serendipity.");
         snapshot("07-personal-editor"); click("library.editor.save");
-        assertEquals(17, edt(() -> component("library.table", JTable.class).getRowCount()));
+        assertEquals(7505, edt(() -> component("library.table", JTable.class).getRowCount()));
         text("library.search", "serendipity"); click("library.find");
         click("library.edit"); text("library.editor.definition", "My lucky discovery."); click("library.editor.save");
         text("library.search", "serendipity"); click("library.find");
@@ -233,7 +265,7 @@ class SwingWorkflowTest {
         assertEquals("A fortunate discovery.",
                 edt(() -> component("library.editor.definition", JTextArea.class).getText()));
         assertTrue(edt(() -> visibleInTree(component("library.editor.save", JButton.class))));
-        assertEquals(16, edt(() -> component("library.table", JTable.class).getRowCount()));
+        assertEquals(7504, edt(() -> component("library.table", JTable.class).getRowCount()));
 
         text("library.editor.term", "serendipity");
         click("library.editor.save");
@@ -263,7 +295,7 @@ class SwingWorkflowTest {
 
     @Test void librarySummaryFollowsSelectionAndClearsAfterAnEmptySearch() throws Exception {
         authenticate("admin", true);
-        assertEquals("16 words shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
+        assertEquals("7504 words shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
         String selected = edt(() -> {
             JTable table = component("library.table", JTable.class);
             table.getRowSorter().setSortKeys(List.of(new RowSorter.SortKey(0, SortOrder.DESCENDING)));
@@ -273,7 +305,7 @@ class SwingWorkflowTest {
         assertEquals(selected, edt(() -> component("library.selectedTerm", JLabel.class).getText()));
 
         text("library.search", "climate"); click("library.find");
-        assertEquals("1 word shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
+        assertEquals("3 words shown", edt(() -> component("library.resultCount", JLabel.class).getText()));
         assertEquals("climate", edt(() -> component("library.selectedTerm", JLabel.class).getText()));
         assertTrue(edt(() -> component("library.selectedMeta", JLabel.class).getText()).contains("Nature"));
         click("library.save"); tab(3);
@@ -559,39 +591,35 @@ class SwingWorkflowTest {
         text("auth.username", username); text("auth.password", "password123");
         if (creating) { text("auth.confirm", "password123"); }
         click("auth.submit");
-        assertNotNull(edt(() -> component("home.tabs", JTabbedPane.class)), status());
+        if (creating) {
+            assertNotNull(edt(() -> component("study.choice0", JButton.class)));
+            click("onboarding.manual");
+            click("study.goal.save");
+        }
+        assertNotNull(edt(() -> component("home.start", JButton.class)), status());
+        openTool("Vocabulary");
     }
 
-    /** Existing tabs keep their positions; both added workflows follow the optional Admin tab. */
     private void assertHomeTabs(boolean admin) throws Exception {
-        List<String> expected = new ArrayList<>(List.of("Vocabulary", "Flashcards", "Quiz", "Review later", "Progress"));
+        List<String> expected = new ArrayList<>(List.of("All tools", "Vocabulary", "Flashcards", "Quiz", "Review later", "Progress"));
         if (admin) { expected.add("Admin"); }
-        expected.add("Export results");
-        expected.add("Review plan");
-        expected.add("Study");
-        expected.add("Backup & restore");
-        assertEquals(expected, tabTitles());
-        edt(() -> {
-            JTabbedPane tabs = component("home.tabs", JTabbedPane.class);
-            assertEquals(admin ? 5 : -1, tabs.indexOfTab("Admin"));
-            assertTrue(tabs.indexOfTab("Export results") > tabs.indexOfTab("Progress"));
-            return null;
-        });
+        expected.addAll(List.of("Export results", "Review plan", "Study", "Backup & restore", "Writing practice"));
+        assertEquals(expected, edt(() -> {
+            JComboBox<?> menu = component("home.tools", JComboBox.class);
+            List<String> options = new ArrayList<>();
+            for (int i = 0; i < menu.getItemCount(); i++) { options.add(menu.getItemAt(i).toString()); }
+            return options;
+        }));
+    }
+
+    private void openTool(String title) throws Exception {
+        edt(() -> { component("home.tools", JComboBox.class).setSelectedItem(title); return null; });
+        idle();
     }
 
     private void tab(int index) throws Exception {
-        edt(() -> { component("home.tabs", JTabbedPane.class).setSelectedIndex(index); return null; }); idle();
-    }
-
-    private List<String> tabTitles() throws Exception {
-        return edt(() -> {
-            JTabbedPane tabs = component("home.tabs", JTabbedPane.class);
-            List<String> titles = new ArrayList<>();
-            for (int index = 0; index < tabs.getTabCount(); index++) {
-                titles.add(tabs.getTitleAt(index));
-            }
-            return titles;
-        });
+        String title = edt(() -> component("home.tools", JComboBox.class).getItemAt(index + 1).toString());
+        openTool(title);
     }
 
     private void text(String name, String value) throws Exception {

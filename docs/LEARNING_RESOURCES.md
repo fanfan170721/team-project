@@ -3,48 +3,37 @@
 This extension is led by Zidong Yuan and builds on the guided-study work in PR #17.
 It preserves the existing UC-09 CSV-export and UC-10 review-plan implementations.
 
-## Recorded pronunciation
+## Offline pronunciation
 
-Choose **Listen** in Vocabulary, Review later, Flashcards, a guided question or
-Study → Word bank. Select a US/UK preference; the status shows the actual accent,
-source and license returned by the provider. A different available accent is
-labelled honestly. **Stop**, changing words/tabs, signing out and closing the app
-cancel playback and stale status callbacks. Nothing plays automatically.
+Press **Listen** on a vocabulary entry, flashcard, quiz question, guided question or word-bank entry. In **Home → Word bank**, typing a spelling without selecting a row also enables **Listen**. The word can be new or personally added. Playback starts only on request. **Stop**, signing out and changing screens cancel playback.
 
-The Dictionary API supplies recording links; broken proxies can recover from their
-declared Wikimedia Commons source. Downloads have host restrictions, byte/time
-limits and a small in-memory cache. MP3 and Ogg decoding run away from Swing's
-event thread. Recordings require network access unless already cached in this
-session. Failure leaves learning usable; there is no automatic synthetic fallback.
-
-The [UC-13 specification](USE_CASES.md#uc-13-recorded-pronunciation) gives the
-learner's steps and failure cases. `PronunciationInteractor` uses the client and
-player ports and emits playback events through `PronunciationOutputBoundary`.
-`PronunciationPresenter` formats the actual recording attribution. The controller
-drops queued updates after cancellation. The client and decoder adapters were
-adapted from the team's Java reference.
+The Windows package includes Piper neural US and UK voices. The standalone Java JAR has a built-in US English FreeTTS voice, which also covers incomplete native installations. Generation happens on the audio worker. The UI displays the voice and accent actually used. The English dictionary lookup is a separate, optional network feature. [Model cards, engine and notices](CONTENT_CREDITS.md#offline-voices)
 
 ## Expanded English bank
 
-Study → **Word bank** searches 1,128 distinct English words and their definitions.
-All 60 legacy IDs and meanings are preserved. Additional vocabulary follows the
-original Python project's selection across 15 levels. The original proper-name
-entry `erika` is excluded. The larger bank is available offline in the JAR;
-opening it does not add 1,128 words to personal progress.
+From **Home → Word bank**, search by English word or definition. Select a row
+to read the full definition and its source. For example, search `commute` and
+select that exact word to see its verb sense for travelling between home and
+work. The source line shows **Princeton WordNet 3.0 (verb 02061846)**. The
+catalog works offline. Browsing a word leaves personal study progress unchanged.
 
-The original 60-word CSV remains a compatibility fixture. The runtime bank is
-`english-study-content.json`. The generator verifies the pinned ECDICT SHA-256,
-uses an English dictionary sense (not a Chinese translation), and uses explicit
-project gloss overrides for missing/unsuitable entries. This is not an exhaustive
-multi-sense dictionary. Levels remain heuristic learning groups, not CEFR, a
-standardized test, a complete exam list or a vocabulary-size estimate.
+There are 7,500 graded headwords and four additional starter words. Vocabulary, Flashcards and Quiz expose the complete 7,504-word pool in 69 themes, each with at least 25 different words. The drop-down lists them alphabetically and supports typing the start of a name. For example, **Cooking and meals** has 25 terms, **Weather and climate** has 26, **Technology** has 64 and **Animals** has 76. Starting a topic deck draws from all words in that theme. A quiz draws up to 100 questions per round. Authored questions retain their choices. Each generated definition question uses distractors from the wider pool. New shared words enter a learner's personal review plan once they are saved, edited or studied. Existing saved questions and account records remain usable.
 
-A 20-question placement samples all 15 levels. Adopting its result still immediately
-replaces unfinished study; saved old rounds keep their exact questions and answers.
-The existing 60-word exhaustion regression uses a deliberately bounded fixture;
-a separate test verifies the full-bank placement and level-15 adoption.
+![A topic quiz using the shared weather and climate pool](images/topic-quiz.png)
 
-To regenerate, download the pinned CSV linked in [content credits](CONTENT_CREDITS.md), then:
+To reproduce the extension from the repository root, download `ecdict.csv` and
+`WNdb-3.0.tar.gz` from the [pinned dictionary sources](CONTENT_CREDITS.md#wordnet-expansion).
+With Python 3.10 or later, run the following command with the paths to those files.
+
+```text
+python tools/import_wordnet_extension.py /path/to/ecdict.csv /path/to/WNdb-3.0.tar.gz
+python tools/build_topic_curriculum.py /path/to/ecdict.csv /path/to/WNdb-3.0.tar.gz
+```
+
+The importer verifies both downloads by SHA-256. It reads the checked-in
+`english-study-content.json` and writes the new rows to
+`src/main/resources/english-study-wordnet.json`. To reconstruct the original
+1,128 entries as well, run the original importer before the extension.
 
 ```text
 python tools/import_english_content.py tools/english-word-selection.json /path/to/ecdict.csv
@@ -55,7 +44,7 @@ python tools/import_english_content.py tools/english-word-selection.json /path/t
 UC-14: As a signed-in learner, I want to move my learning data to another computer
 and recover an earlier checkpoint.
 
-1. Open **Backup & restore → Export learning backup** and choose a new JSON filename.
+1. From Home, open **Backup & restore → Export learning backup** and choose a new JSON filename.
 2. On the destination computer, create or sign into the intended account.
 3. Choose **Choose and validate backup**. Inspect the source owner and destination
    account. The source username is informational and never determines account access.

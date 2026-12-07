@@ -27,7 +27,6 @@ import javax.swing.JPasswordField;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
-import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JViewport;
@@ -76,6 +75,7 @@ class LearningScreenLayoutTest {
         }, clock);
         controller = application.controller();
         controller.setup("admin", "password123".toCharArray());
+        controller.study().configure(1, 100, false);
         controller.addWord(LONG_TERM, LONG_TOPIC, DEFINITION, "A complete example.", "Offline test fixture");
         String wordId = controller.browse(LONG_TOPIC, "").words.get(0).id;
         controller.addQuestion(wordId, PROMPT, OPTIONS, 0);
@@ -265,13 +265,12 @@ class LearningScreenLayoutTest {
             return null;
         });
         click("auth.submit");
-        assertNotNull(edt(() -> component("home.tabs", JTabbedPane.class)));
+        assertNotNull(edt(() -> component("home.tools", JComboBox.class)));
     }
 
     private void tab(String title) throws Exception {
         edt(() -> {
-            JTabbedPane tabs = component("home.tabs", JTabbedPane.class);
-            tabs.setSelectedIndex(tabs.indexOfTab(title));
+            component("home.tools", JComboBox.class).setSelectedItem(title);
             return null;
         });
         idle();

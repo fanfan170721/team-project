@@ -34,7 +34,13 @@ class LearningBackupTest {
                     .withPersonalWord(new VocabularyWord("my-word", "rainy", "Weather", "with falling rain", "", "personal"));
             StudyState state = new StudyState(); state.goalTarget = 44;
             state.round = new StudyState.Round(); state.round.id = "old-token";
-            state.round.questions.addAll(StudyContent.load().subList(0,20));
+            var bank = StudyContent.load();
+            for (int i = 0; i < 20; i++) {
+                var word = bank.get(i);
+                state.round.questions.add(new StudyState.Question(word.id, word.term, word.definition, word.level,
+                        java.util.List.of(word.definition, bank.get(i + 1).definition,
+                                bank.get(i + 2).definition, bank.get(i + 3).definition)));
+            }
             for (int i=0;i<20;i++) { state.round.pending.add(i); }
             store.saveStudy("allen", state, progress);
             String text = exported(store, archive);

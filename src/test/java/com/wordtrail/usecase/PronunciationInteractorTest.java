@@ -42,11 +42,11 @@ class PronunciationInteractorTest {
 
     @Test void invalidOrAlreadyCancelledRequestsNeverFetchAudio() {
         PronunciationInteractor input = new PronunciationInteractor((word, accent) -> fail("Unexpected fetch"), player);
-        for (String word : new String[]{null, " ", "x".repeat(101)}) {
+        for (String word : new String[]{null, " "}) {
             input.speak(word, "en-US", () -> false, events);
         }
         input.speak("world", "en-US", () -> true, events);
-        assertEquals(List.of("invalid", "invalid", "invalid"), events.stages);
+        assertEquals(List.of("invalid", "invalid"), events.stages);
         assertNull(player.played);
     }
 
@@ -78,7 +78,7 @@ class PronunciationInteractorTest {
         player.failure = new IOException("No sound device");
         PronunciationInteractor input = new PronunciationInteractor((word, accent) -> clip, player);
         input.speak("world", "en-US", () -> false, events);
-        assertEquals(List.of("loading", "playing", "unavailable"), events.stages);
+        assertEquals(List.of("loading", "playing", "playback failed"), events.stages);
         events.stages.clear();
         AtomicBoolean cancelled = new AtomicBoolean();
         player.onPlay = () -> cancelled.set(true);
@@ -128,6 +128,7 @@ class PronunciationInteractorTest {
         @Override public void loading() {
             stages.add("loading");
         }
+        @Override public void playbackFailed() { stages.add("playback failed"); }
         @Override public void unavailable() {
             stages.add("unavailable");
         }

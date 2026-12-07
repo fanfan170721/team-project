@@ -1,7 +1,7 @@
 # Guided study: restore the complete learning loop
 
-The `Study` tab is the primary route for learning a complete round of 20 words.
-Vocabulary, Flashcards and Quiz remain available for browsing and free practice.
+Click **Start studying** or **Continue studying** on the home screen to open a round of 20 words.
+The home dashboard links directly to each available tool and scrolls on shorter screens.
 This supporting extension is led by Zidong Yuan; it does not replace the existing
 UC-09/UC-10 ownership or claim another member's review.
 
@@ -23,8 +23,8 @@ merely answering some questions.
      unmastered vocabulary near the learner's target level.
   2. The learner reviews the overview and marks words they already know.
   3. The learner studies the remaining meanings, then answers four-choice questions
-     or explicitly chooses **I don't know**.
-  4. The system saves every action, including the exact question and option order.
+     with a single click or the keys **1–4**. Choose **I don't know** or press **0** to record an unknown word.
+  4. Each new question draws three different wrong definitions from the complete curriculum. It prefers options unused earlier in the round and shuffles the four choices. The system saves the question and its option order as soon as it is posed.
   5. The learner relearns and retests only incorrect/unknown words, using the
      original options, until every remaining word is answered correctly.
   6. The system records mastery, net-new progress, practice totals and history
@@ -49,13 +49,13 @@ merely answering some questions.
 - **Primary actor:** Signed-in learner.
 - **Preconditions:** The sample curriculum is available; an existing study round
   may be unfinished.
-- **Trigger:** The learner chooses **Retake placement**.
+- **Trigger:** The learner chooses **Check my level** on the home screen.
 - **Success outcome:** Explicitly adopting a completed result opens a fresh
   20-word round immediately while preserving completed learning and the goal.
 - **Main success scenario:**
-  1. The learner answers a balanced 20-question sample across L1–L15.
-  2. Each answer is saved; an interrupted assessment resumes unchanged.
-  3. The system displays the score and recommended sample level.
+  1. The first question is at L8. A correct answer raises the target for the next question by one. A wrong or unknown answer lowers it by one. Levels stay between 1 and 15.
+  2. Each response and the next distinct headword are saved together. On reopening, the learner sees the same question and choices. An unfinished placement from an older release preserves the question on screen and adapts after the next answer.
+  3. After 20 answers, WordTrail averages the last five post-answer level estimates and rounds to the nearest level. The result shows the recommended level and the raw score.
   4. The learner selects **Apply level and start fresh 20 words**, after seeing
      that unfinished work will be replaced without completion credit.
   5. The system archives unfinished work as replaced, applies the level and creates
@@ -63,9 +63,16 @@ merely answering some questions.
 - **Extensions:** Incomplete results cannot be adopted. Reapplying the same result
   does not create another round. A failed save preserves the original round.
 
-The expanded bank now has **1,128 English words across 15 learning levels** (see [resources](LEARNING_RESOURCES.md)); the original 60 IDs remain valid. These are not CEFR levels,
-a calibrated vocabulary-size estimate, a complete exam list or a calibrated equivalent of the original Python curriculum. A replacement round can contain previously seen words.
-Normal new rounds prefer unseen words even when this requires a nearby level.
+The bank contains **7,500 English words across 15 learning levels**. Levels 1–12 each contain 400 words, and Levels 13–15 each contain 900. The previous 6,000 entries retain their identifiers, levels and meanings.
+The manual level guide groups practice by reading context. Levels 1–3 cover everyday routines, 4–7 everyday articles and school texts, 8–10 examples from English-language middle-school science and social studies, 11–13 high-school subject reading, and 14–15 academic or specialist writing. The reading contexts illustrate the bands. The project has no calibrated school-grade or CEFR equivalences.
+![Adaptive placement at Level 8](images/adaptive-placement.png)
+
+![Manual level guide and examples](images/level-guide.png)
+
+A replacement round can include previously seen words.
+[Dictionary sources and level selection](CONTENT_CREDITS.md#english-curriculum)
+
+Normal new rounds prefer unseen words even when this requires a nearby level. The separate topic Quiz also draws its built-in and personal definition questions from the large bank. Administrator-authored questions keep the four answers their author chose.
 
 ## Persistence and architecture
 
@@ -92,7 +99,7 @@ under [Validation in the README](../README.md#validation).
   edits, immediate reassessment replacement and preserved corrupt files.
 - Real Swing workflows complete learning, unknown-word retry, reopen, CSV export
   and placement adoption at 934×660 and 1080×780. Text viewport sizes and visible
-  controls are checked. The screenshots below use ordinary curriculum words.
+  controls are checked. The current screenshots below use ordinary curriculum words.
 - Native desktop acceptance remains a peer-review step. Remaining product gaps
   are tracked in [the reference audit](REFERENCE_PARITY_AUDIT.md).
 
@@ -102,14 +109,11 @@ under [Validation in the README](../README.md#validation).
 
 ## Try the preview
 
-Use a separate checkout of `Emilia/reference-parity`, then:
+For an isolated practice profile, run from a source checkout:
 
 ```text
 mvn verify
 java -jar target/wordtrail.jar --data-dir .wordtrail/guided-preview
 ```
 
-Create a test account and open **Study**. Keep existing personal profiles separate
-until the PR is reviewed. PR #17 consolidates the earlier UI previews (#15/#16)
-and guided study into one review against `main`. Their commits and feedback remain
-in the repository history. This is not yet the published main version.
+Create a test account and select **Start studying** on the home screen. PR #17 merged the original guided-study implementation. The home screen uses the same learning records and use cases.

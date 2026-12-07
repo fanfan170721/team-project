@@ -1,5 +1,6 @@
 package com.wordtrail.usecase;
 
+import com.wordtrail.entity.CurriculumWord;
 import com.wordtrail.entity.QuizAttempt;
 import com.wordtrail.entity.QuizQuestion;
 import com.wordtrail.entity.VocabularyWord;
@@ -13,7 +14,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.function.Supplier;
 import java.util.Map;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -25,7 +28,9 @@ public final class QuizInteractor implements QuizUseCase {
     private final SessionContext session;
     private final Clock clock;
     private final Random random;
+    private final List<CurriculumWord> curriculum;
     private List<QuizQuestion> questions = Collections.emptyList();
+    private Map<String, VocabularyWord> sessionWords = Collections.emptyMap();
     private long sessionVersion = -1;
     private int position;
     private int score;
@@ -34,6 +39,12 @@ public final class QuizInteractor implements QuizUseCase {
 
     public QuizInteractor(ContentRepository content, ProgressRepository progress, SessionContext session,
                           Clock clock, Random random) {
+        this(content, progress, session, clock, random, List.of());
+    }
+
+    public QuizInteractor(ContentRepository content, ProgressRepository progress, SessionContext session,
+                          Clock clock, Random random, List<CurriculumWord> curriculum) {
+        this.curriculum = List.copyOf(curriculum);
         this.content = content;
         this.progress = progress;
         this.session = session;
@@ -44,39 +55,51 @@ public final class QuizInteractor implements QuizUseCase {
     @Override
     public Question start(String selectedTopic, int maximumQuestions) {
         LearningProgress data = progress.getProgress(session.requireUser().getUsername());
-        if (maximumQuestions < 1 || maximumQuestions > 20) {
-            throw new AppException("Choose 1-20 questions.");
+        if (maximumQuestions < 1 || maximumQuestions > MAX_QUESTIONS) {
+            throw new AppException("Choose 1-" + MAX_QUESTIONS + " questions.");
         }
         List<VocabularyWord> visible = ContentQueries.visibleWords(content, data);
         List<VocabularyWord> topicWords = ContentQueries.filter(visible, selectedTopic, "");
-        Set<String> wordIds = topicWords.stream()
-                .map(word -> word.getId()).collect(Collectors.toSet());
-        List<QuizQuestion> candidates = content.getQuestions().stream()
-                .filter(question -> wordIds.contains(question.getWordId())
-                        && !data.getDefinitions().containsKey(question.getWordId())).collect(Collectors.toList());
-        Set<String> covered = candidates.stream().map(QuizQuestion::getWordId).collect(Collectors.toSet());
-        for (VocabularyWord word : topicWords) {
-            if (!covered.contains(word.getId())) {
-                QuizQuestion generated = generateQuestion(word, visible);
-                if (generated != null) {
-                    candidates.add(generated);
-                }
+        Map<String, VocabularyWord> byId = topicWords.stream()
+                .collect(Collectors.toMap(VocabularyWord::getId, word -> word));
+        Map<String, List<String>> meanings = new HashMap<>();
+        for (VocabularyWord word : visible) {
+            meanings.computeIfAbsent(word.getTerm().toLowerCase(Locale.ROOT), key -> new ArrayList<>())
+                    .add(word.getDefinition());
+        }
+        for (CurriculumWord word : curriculum) {
+            meanings.computeIfAbsent(word.term.toLowerCase(Locale.ROOT), key -> new ArrayList<>())
+                    .add(data.getDefinitions().getOrDefault("guided-" + word.id, word.definition));
+        }
+        List<String> pool = meanings.values().stream().flatMap(List::stream).collect(Collectors.toList());
+        DefinitionChoices choices = new DefinitionChoices(pool, random);
+        Set<String> covered = new HashSet<>();
+        List<Supplier<QuizQuestion>> candidates = new ArrayList<>();
+        for (QuizQuestion saved : content.getQuestions()) {
+            VocabularyWord word = byId.get(saved.getWordId());
+            if (word != null && !data.getDefinitions().containsKey(word.getId())) {
+                covered.add(word.getId());
+                candidates.add(() -> storedQuestion(saved, word, meanings, choices));
             }
         }
-        if (candidates.isEmpty()) {
-            throw new AppException(
-                    "No questions are available. Add vocabulary with at least four different definitions.");
+        for (VocabularyWord word : topicWords) {
+            if (!covered.contains(word.getId())) {
+                candidates.add(() -> definitionQuestion("personal-" + word.getId(), word, meanings, choices));
+            }
         }
         Collections.shuffle(candidates, random);
         List<QuizQuestion> randomized = new ArrayList<>();
-        for (QuizQuestion original : candidates.subList(0, Math.min(maximumQuestions, candidates.size()))) {
-            String answer = original.getOptions().get(original.getCorrectIndex());
-            List<String> options = new ArrayList<>(original.getOptions());
-            Collections.shuffle(options, random);
-            randomized.add(new QuizQuestion(original.getId(), original.getWordId(), original.getPrompt(),
-                    options, options.indexOf(answer)));
+        for (Supplier<QuizQuestion> candidate : candidates) {
+            QuizQuestion question = candidate.get();
+            if (question != null) { randomized.add(question); }
+            if (randomized.size() == maximumQuestions) { break; }
+        }
+        if (randomized.isEmpty()) {
+            throw new AppException(
+                    "No questions are available. Add vocabulary with at least four different definitions.");
         }
         questions = randomized;
+        sessionWords = byId;
         position = 0;
         score = 0;
         selected = -1;
@@ -85,25 +108,28 @@ public final class QuizInteractor implements QuizUseCase {
         return current();
     }
 
-    private QuizQuestion generateQuestion(VocabularyWord word, List<VocabularyWord> visible) {
-        Map<String, String> definitions = new LinkedHashMap<>();
+    private QuizQuestion storedQuestion(QuizQuestion saved, VocabularyWord word, Map<String, List<String>> meanings,
+                                        DefinitionChoices choices) {
+        // The bundled starter pairs have stable IDs in previously saved profiles.
+        if (word.getId().startsWith("seed-")
+                && saved.getId().equals("question-" + word.getId().substring("seed-".length()))) {
+            QuizQuestion generated = definitionQuestion(saved.getId(), word, meanings, choices);
+            if (generated != null) { return generated; }
+        }
+        String answer = saved.getOptions().get(saved.getCorrectIndex());
+        List<String> options = new ArrayList<>(saved.getOptions());
+        Collections.shuffle(options, random);
+        choices.remember(options);
+        return new QuizQuestion(saved.getId(), saved.getWordId(), saved.getPrompt(), options, options.indexOf(answer));
+    }
+
+    private QuizQuestion definitionQuestion(String id, VocabularyWord word, Map<String, List<String>> meanings,
+                                            DefinitionChoices choices) {
         String answer = word.getDefinition();
-        for (VocabularyWord other : visible) {
-            String text = other.getDefinition();
-            if (!text.equalsIgnoreCase(answer)) {
-                definitions.putIfAbsent(text.toLowerCase(Locale.ROOT), text);
-            }
-        }
-        List<String> distractors = new ArrayList<>(definitions.values());
-        if (distractors.size() < 3) {
-            return null;
-        }
-        Collections.shuffle(distractors, random);
-        List<String> options = new ArrayList<>();
-        options.add(answer);
-        options.addAll(distractors.subList(0, 3));
-        return new QuizQuestion("personal-" + word.getId(), word.getId(),
-                "What does \"" + word.getTerm() + "\" mean?", options, 0);
+        List<String> options = choices.draw(answer, meanings.get(word.getTerm().toLowerCase(Locale.ROOT)));
+        if (options.size() < 4) { return null; }
+        return new QuizQuestion(id, word.getId(), "What does \"" + word.getTerm() + "\" mean?",
+                options, options.indexOf(answer));
     }
 
     @Override
@@ -152,7 +178,7 @@ public final class QuizInteractor implements QuizUseCase {
         requireQuiz();
         QuizQuestion question = questions.get(position);
         boolean answered = selected != -1;
-        return new Question(question.getWordId(), question.getPrompt(), question.getOptions(), position + 1,
+        return new Question(question.getWordId(), sessionWords.get(question.getWordId()).getTerm(), question.getPrompt(), question.getOptions(), position + 1,
                 questions.size(), answered, answered && position == questions.size() - 1,
                 selected, answered ? question.getCorrectIndex() : -1, score);
     }

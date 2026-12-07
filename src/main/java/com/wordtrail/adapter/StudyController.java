@@ -20,7 +20,7 @@ public final class StudyController {
 
     public java.util.List<Object[]> curriculum() {
         return ControllerCalls.call(() -> input.curriculum().stream()
-                .map(q -> new Object[]{q.term, q.level, q.definition})
+                .map(q -> new Object[]{q.term, q.level, q.definition, q.source})
                 .collect(java.util.stream.Collectors.toList()));
     }
 
@@ -36,5 +36,8 @@ public final class StudyController {
     public StudyViewModel assess() { return run(input::assess); }
     public StudyViewModel adopt(String token) { return run(() -> input.adopt(token)); }
     public StudyViewModel goal(int target) { return run(() -> input.goal(target)); }
+    public StudyViewModel configure(int level, int target, boolean replaceUnfinished) {
+        return run(() -> input.configure(level, target, replaceUnfinished));
+    }
     public StudyViewModel replay(String id) { return run(() -> input.replay(id)); }
 }
