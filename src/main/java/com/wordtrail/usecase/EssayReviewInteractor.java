@@ -32,6 +32,11 @@ public final class EssayReviewInteractor implements EssayReviewInputBoundary {
     }
 
     @Override public void analyze(String essay, String topic, EssayRevisionContext previous, char[] sessionKey) {
+        analyze(essay, topic, previous, sessionKey, false);
+    }
+
+    @Override public void analyze(String essay, String topic, EssayRevisionContext previous, char[] sessionKey,
+                                  boolean publicDemoConsent) {
         try {
             String username = session.requireUser().getUsername();
             String draft = essay == null ? "" : essay.strip();
@@ -45,7 +50,7 @@ public final class EssayReviewInteractor implements EssayReviewInputBoundary {
                 throw new AppException("Choose a writing topic or switch to free writing.");
             }
             int level = study.getStudy(username).level;
-            EssayReview review = gateway.analyze(draft, topic, level, previous, sessionKey);
+            EssayReview review = gateway.analyze(draft, topic, level, previous, sessionKey, publicDemoConsent);
             if ((previous == null) != (review.comparison == null)) {
                 throw new AppException("The review did not match this submission. Your draft is still here.");
             }

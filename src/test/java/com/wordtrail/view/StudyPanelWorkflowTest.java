@@ -317,7 +317,9 @@ class StudyPanelWorkflowTest {
         click("auth.submit");
         click("home.write");
         snapshot("writing-topic-934");
-        assertVisible("essay.draft", "essay.dataNotice", "essay.submit", "essay.topic", "essay.newTopic");
+        assertVisible("essay.draft", "essay.dataNotice", "essay.demoConsent", "essay.submit", "essay.topic", "essay.newTopic");
+        JCheckBox demoConsent = edt(() -> (JCheckBox) find("essay.demoConsent"));
+        assertFalse(edt(demoConsent::isSelected));
         assertTrue(edt(() -> ((JRadioButton) find("essay.topicMode")).isSelected()));
         JTextArea prompt = edt(() -> (JTextArea) find("essay.topic"));
         String firstPrompt = edt(prompt::getText);
@@ -332,6 +334,7 @@ class StudyPanelWorkflowTest {
         assertNotEquals(firstPrompt, assigned);
         click("essay.freeMode");
         assertFalse(edt(() -> find("essay.newTopic").isVisible()));
+        click("essay.demoConsent");
         click("essay.topicMode");
         click("nav.home");
         click("home.write");
@@ -345,6 +348,7 @@ class StudyPanelWorkflowTest {
         assertEquals("She go to class.", edt(() -> ((JTextArea) find("essay.draft")).getText()));
         click("essay.submit");
         String report = edt(() -> ((ReviewedEssayPane) find("essay.feedback")).getText());
+        assertTrue(edt(() -> ((JCheckBox) find("essay.revisionDemoConsent")).isSelected()));
         assertTrue(report.startsWith("Your submitted draft\nShe go to class."));
         assertTrue(report.contains("75 / 100"));
         assertTrue(report.contains("Topic relevance   12/20"));
@@ -368,6 +372,7 @@ class StudyPanelWorkflowTest {
         JTextArea original = edt(() -> (JTextArea) find("essay.draft"));
         click("account.logout");
         assertEquals("", edt(original::getText));
+        assertFalse(edt(demoConsent::isSelected));
         assertEquals("", edt(prompt::getText));
     }
 

@@ -18,8 +18,9 @@ import java.util.Properties;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Sends the draft and assignment to the private course deployment using its paired access code. */
+/** Sends drafts to the course or public demo relay without exposing the provider key. */
 final class HostedEssayReview {
+    private static final String INVITATION = "wordtrail-essay.properties";
     private final URI endpoint;
     private final String access;
 
@@ -28,17 +29,33 @@ final class HostedEssayReview {
         this.access = access;
     }
 
+    static HostedEssayReview publicDemo(URI endpoint) {
+        return new HostedEssayReview(endpoint, null);
+    }
+
     static HostedEssayReview configured() {
         String location = System.getProperty("wordtrail.essayConfig");
         if (location == null || location.isBlank()) { location = System.getenv("WORDTRAIL_ESSAY_CONFIG"); }
         try {
             if (location != null && !location.isBlank()) { return fromFile(Path.of(location)); }
             Path code = Path.of(HostedEssayReview.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            Path sidecar = code.resolveSibling("wordtrail-essay.properties");
-            return Files.notExists(sidecar) ? null : fromFile(sidecar);
+            return fromInstallation(code);
         } catch (InvalidPathException | URISyntaxException ex) {
             throw configurationError();
         }
+    }
+
+    static HostedEssayReview fromInstallation(Path code) {
+        Path besideCode = code.resolveSibling(INVITATION);
+        if (!Files.notExists(besideCode)) { return fromFile(besideCode); }
+        Path folder = code.getParent();
+        if (folder == null || folder.getParent() == null) { return null; }
+        Path root = folder.getParent();
+        String name = folder.getFileName().toString();
+        boolean desktop = name.equals("app") && Files.isRegularFile(root.resolve("WordTrail.exe"));
+        boolean source = name.equals("target") && Files.isRegularFile(root.resolve("pom.xml"));
+        Path invitation = root.resolve(INVITATION);
+        return (desktop || source) && !Files.notExists(invitation) ? fromFile(invitation) : null;
     }
 
     static HostedEssayReview fromFile(Path path) {
@@ -92,7 +109,12 @@ final class HostedEssayReview {
     JSONObject submit(HttpClient client, String essay, String topic, int level, EssayRevisionContext previous)
             throws IOException, InterruptedException {
         JSONObject payload = new JSONObject().put("essay", essay).put("topic", topic == null ? "" : topic)
-                .put("access", access).put("level", level);
+                .put("level", level);
+        if (access == null) {
+            payload.put("audience", "adult-demo-v1").put("eligible", true);
+        } else {
+            payload.put("access", access);
+        }
         if (previous != null) { payload.put("previous", previousDraft(previous)); }
         HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(80))
                 .header("Content-Type", "application/json; charset=UTF-8")
@@ -119,12 +141,16 @@ final class HostedEssayReview {
         return new JSONObject().put("draft", previous.draft).put("feedback", previous.feedback);
     }
 
-    private static AppException serviceError(int status) {
+    private AppException serviceError(int status) {
         if (status == 401 || status == 403) {
+            if (access == null) { return new AppException("Public demo access was declined. Your draft is still here."); }
             return new AppException("Course access was declined. Ask the project maintainer for the current course build. Your draft is still here.");
         }
         if (status == 429) {
-            return new AppException("The shared review quota is exhausted. Keep your draft and try again later.");
+            return new AppException("The shared free review quota is full. Try again in a minute. If the daily allowance is used up, try after midnight UTC. Your draft is still here.");
+        }
+        if (status == 503 && access == null) {
+            return new AppException("The public demo is paused. Your draft is still here.");
         }
         return new AppException("The shared review service is unavailable (HTTP " + status + "). Your draft is still here.");
     }

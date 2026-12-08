@@ -57,6 +57,7 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
     private final URI endpoint;
     private final Supplier<String> configuredKey;
     private final Supplier<HostedEssayReview> sharedService;
+    private final URI publicEndpoint;
     private final HttpClient client;
     private final JSONObject freeSchema;
     private final JSONObject topicSchema;
@@ -70,7 +71,14 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
     }
 
     GeminiEssayGateway(URI endpoint, Supplier<String> configuredKey, Supplier<HostedEssayReview> sharedService) {
+        this(endpoint, configuredKey, sharedService,
+                HostedEssayReview.deployment("https://script.google.com/macros/s/AKfycbyzxGg4IbQyU_6d0aO0BVWY06gPNpnGCvjsUVApfnppfH2VF12asBzSd1S8iSH-SatB0A/exec"));
+    }
+
+    GeminiEssayGateway(URI endpoint, Supplier<String> configuredKey, Supplier<HostedEssayReview> sharedService,
+                       URI publicEndpoint) {
         this.sharedService = sharedService;
+        this.publicEndpoint = publicEndpoint;
         this.endpoint = endpoint;
         this.configuredKey = configuredKey;
         client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
@@ -101,13 +109,25 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
 
     @Override public EssayReview analyze(String essay, String topic, int level,
                                          EssayRevisionContext previous, char[] sessionKey) {
+        return analyze(essay, topic, level, previous, sessionKey, false);
+    }
+
+    @Override public EssayReview analyze(String essay, String topic, int level, EssayRevisionContext previous,
+                                         char[] sessionKey, boolean publicDemoConsent) {
         if (level < 1 || level > 15) { throw new AppException("Choose a study level between 1 and 15."); }
         try {
-            HostedEssayReview service = sessionKey == null || sessionKey.length == 0 ? sharedService.get() : null;
+            boolean automatic = sessionKey == null || sessionKey.length == 0;
+            HostedEssayReview service = null;
+            if (automatic) {
+                service = publicDemoConsent ? HostedEssayReview.publicDemo(publicEndpoint) : sharedService.get();
+            }
             if (service != null) {
                 return parse(service.submit(client, essay, topic, level, previous), topic, previous != null);
             }
-            String key = sessionKey == null || sessionKey.length == 0 ? configuredKey.get() : new String(sessionKey);
+            String key = automatic ? configuredKey.get() : new String(sessionKey);
+            if (automatic && (key == null || key.isBlank())) {
+                throw new AppException("To use free Gemini review, confirm your eligibility in Writing practice and try again. Your draft is still here.");
+            }
             HttpResponse<String> response = client.send(directRequest(essay, topic, level, previous, key),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() != 200) { throw serviceError(response.statusCode()); }
@@ -124,7 +144,7 @@ public final class GeminiEssayGateway implements EssayReviewGateway {
 
     private HttpRequest directRequest(String essay, String topic, int level, EssayRevisionContext previous, String key) {
         if (key == null || key.isBlank()) {
-            throw new AppException("This copy has no course review service. Ask the project maintainer for the private course build. Your draft is still here.");
+            throw new AppException("The configured Gemini key is empty. Your draft is still here.");
         }
         key = key.strip();
         if (key.chars().anyMatch(c -> c < 33 || c > 126)) { throw new AppException("The API key contains invalid characters."); }

@@ -20,10 +20,11 @@ final class EssayPanel extends JPanel implements Refreshable {
     private final JButton newTopic = Ui.button("essay.newTopic", "New topic");
     private final JTextArea topic = Ui.display("");
     private final JScrollPane topicBox = Ui.scroll(topic);
-    private final JTextArea draft = Ui.textArea("essay.draft", 6);
+    private final JTextArea draft = Ui.textArea("essay.draft", 5);
     private final ReviewedEssayPane feedback = new ReviewedEssayPane();
     private final JTextArea revision = Ui.textArea("essay.revision", 4);
     private final JButton submitRevision = Ui.primaryButton("essay.submitRevision", "Submit revision");
+    private final ButtonModel demoConsent = new JToggleButton.ToggleButtonModel();
     private EssayReviewReport lastReport;
     private long sessionGeneration;
     private final JLabel rubric = Ui.muted("", 13);
@@ -50,17 +51,19 @@ final class EssayPanel extends JPanel implements Refreshable {
         info.add(length);
         info.add(rubric);
         bottom.add(info);
-        JTextArea notice = Ui.display("Canadian course participants aged 18+. Review sends your draft, study level and any assigned topic to Google. "
-                + "Submitting a revision also sends the previous draft and its feedback. "
-                + "On the free tier, human reviewers may read submissions and Google may use them to improve its products. "
-                + "Use writing without personal or confidential information.");
+        JTextArea notice = Ui.display("Shared demo eligibility: age 18+ and evaluating WordTrail in a Gemini-supported region "
+                + "outside the EEA, UK and Switzerland. Reviews pause when the shared free quota runs out. "
+                + "Google receives the draft, level and topic. Revisions also send the prior draft and feedback. "
+                + "Google uses submissions to improve its products, and human reviewers may read them. "
+                + "Use practice text free of personal, sensitive or confidential information.");
         notice.setName("essay.dataNotice");
         notice.setFont(Ui.muted("", 13).getFont());
         notice.setColumns(0);
-        notice.setRows(2);
+        notice.setRows(4);
         bottom.add(notice);
         JPanel sendRow = row();
         JButton analyze = Ui.primaryButton("essay.submit", "Review with Gemini");
+        sendRow.add(consentBox("essay.demoConsent"));
         sendRow.add(analyze);
         bottom.add(sendRow);
         editor.add(bottom, BorderLayout.SOUTH);
@@ -115,16 +118,26 @@ final class EssayPanel extends JPanel implements Refreshable {
             pages.show(body, "draft");
             draft.requestFocusInWindow();
         });
-        panel.add(Ui.row(submitRevision, back), BorderLayout.SOUTH);
+        panel.add(Ui.row(submitRevision, back, consentBox("essay.revisionDemoConsent")), BorderLayout.SOUTH);
         return panel;
+    }
+
+    private JCheckBox consentBox(String name) {
+        JCheckBox box = new JCheckBox("I meet the eligibility terms and choose the shared demo.");
+        box.setName(name);
+        box.setOpaque(false);
+        box.setModel(demoConsent);
+        box.setToolTipText("Shared demo eligibility and data use are described above the draft review button.");
+        return box;
     }
 
     private void submit(UiTasks tasks, JTextArea editor, String assignedTopic, EssayReviewReport previous) {
         String submission = editor.getText();
+        boolean useSharedDemo = demoConsent.isSelected();
         long generation = sessionGeneration;
         tasks.run(previous == null ? "Reviewing your draft" : "Comparing your revision",
-                () -> previous == null ? controller.review(submission, assignedTopic, null)
-                        : controller.revise(submission, previous, null), report -> {
+                () -> previous == null ? controller.review(submission, assignedTopic, null, useSharedDemo)
+                        : controller.revise(submission, previous, null, useSharedDemo), report -> {
                     if (generation != sessionGeneration) { return; }
                     lastReport = report;
                     feedback.showReport(report);
@@ -183,6 +196,7 @@ final class EssayPanel extends JPanel implements Refreshable {
 
     void clear() {
         sessionGeneration++;
+        demoConsent.setSelected(false);
         lastReport = null;
         revision.setText("");
         draft.setText("");
