@@ -7,12 +7,15 @@ import com.wordtrail.usecase.AppException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GeminiEssayGatewayTest {
@@ -227,6 +230,31 @@ class GeminiEssayGatewayTest {
         assertNotNull(HostedEssayReview.fromFile(settings));
     }
 
+    @Test void invitationCanTravelWithAnExtractedAppOrSourceCheckout(@TempDir Path directory)
+            throws Exception {
+        Path desktop = Files.createDirectories(directory.resolve("app")).resolve("wordtrail.jar");
+        Path target = Files.createDirectories(directory.resolve("target"));
+        Path jar = target.resolve("wordtrail.jar");
+        Path classes = target.resolve("classes");
+        String settings = "endpoint=https://script.google.com/macros/s/test-deployment/exec\naccess=" + COURSE_ACCESS;
+        Files.writeString(directory.resolve("wordtrail-essay.properties"), settings);
+        // A standalone JAR must not silently load an unrelated parent folder's invitation.
+        assertNull(HostedEssayReview.fromInstallation(desktop));
+        assertNull(HostedEssayReview.fromInstallation(jar));
+        Files.createFile(directory.resolve("WordTrail.exe"));
+        assertNotNull(HostedEssayReview.fromInstallation(desktop));
+        Files.createFile(directory.resolve("pom.xml"));
+        assertNotNull(HostedEssayReview.fromInstallation(jar));
+        assertNotNull(HostedEssayReview.fromInstallation(classes));
+        Path besideJar = desktop.resolveSibling("wordtrail-essay.properties");
+        Files.writeString(besideJar, "invalid");
+        assertThrows(AppException.class, () -> HostedEssayReview.fromInstallation(desktop));
+        Files.writeString(besideJar, settings);
+        Files.delete(directory.resolve("wordtrail-essay.properties"));
+        assertNotNull(HostedEssayReview.fromInstallation(desktop));
+        assertNull(HostedEssayReview.fromInstallation(jar));
+    }
+
     @Test void onlyGoogleDeploymentAndOneTimeResultAddressesAreAccepted() {
         String url = "https://script.google.com/macros/s/example_ID-1/exec";
         assertEquals(URI.create(url), HostedEssayReview.deployment(url));
@@ -331,5 +359,25 @@ class GeminiEssayGatewayTest {
         invalid.getJSONObject("scores").put("grammar", 18.5);
         response = envelope(invalid);
         assertThrows(AppException.class, () -> gateway.analyze("Draft", key));
+    }
+
+    @Test void publicDownloadNeedsAffirmativeConsentAndSendsNoCredential() {
+        GeminiEssayGateway gateway = new GeminiEssayGateway(endpoint, () -> null, () -> null, endpoint);
+        String essay = "I recieve a letter.";
+        assertThrows(AppException.class, () -> gateway.analyze(essay, null, 4, null, null, false));
+        assertNull(submitted.get());
+        GeminiEssayGateway shared = new GeminiEssayGateway(endpoint,
+                () -> { throw new AssertionError("An explicitly shared review must not use a personal key."); },
+                () -> { throw new AssertionError("An explicitly public review must not use a private invitation."); },
+                endpoint);
+        response = new JSONObject().put("status", 200).put("result", new JSONObject(envelope(result()))).toString();
+        assertNotNull(shared.analyze(essay, null, 4, null, null, true));
+        assertEquals(java.util.Set.of("essay", "topic", "level", "audience", "eligible"), submitted.get().keySet());
+        assertTrue(submitted.get().getBoolean("eligible"));
+        assertEquals("adult-demo-v1", submitted.get().getString("audience"));
+        assertNull(header.get());
+        response = "{\"status\":429}";
+        assertTrue(assertThrows(AppException.class,
+                () -> shared.analyze(essay, null, 4, null, null, true)).getMessage().contains("quota"));
     }
 }

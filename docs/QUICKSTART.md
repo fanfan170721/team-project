@@ -4,9 +4,11 @@
 
 ### Windows desktop
 
-1. Download `WordTrail-Windows-x64` from a successful [build](https://github.com/fanfan170721/team-project/actions/workflows/ci.yml) and extract the whole ZIP.
+1. Download `WordTrail-Windows-x64.zip` from the [public Gemini demo release](https://github.com/fanfan170721/team-project/releases/tag/v1.0.0-public-demo) and extract the whole ZIP.
 2. Open **WordTrail.exe**. Keep the EXE, `app`, `runtime` and supporting files together. The downloadable version stores accounts and progress in `%LOCALAPPDATA%\WordTrail\profile`.
 3. Create an account to start a 20-question adaptive placement at Level 8. To choose your own level, click **Skip test and choose my level** and check the example reading contexts. Save your level and goal, then click **Start studying**. Returning users see **Continue studying** for a saved round.
+
+**Gemini on another computer.** Use the public demo download, open **Write an essay**, enter a practice paragraph, confirm the adult demo eligibility checkbox and click **Review with Gemini**. A new download uses the shared free service without a personal key or invitation. Public and private course reviews share the same limit of four requests per minute and 30 per UTC day. If the allowance runs out, keep the draft open and retry later. Your previous course invitation still works.
 
 For an existing WordTrail profile, close its other window and launch the EXE with `--data-dir` followed by that profile folder. A Windows shortcut can keep this argument for future launches.
 
@@ -124,7 +126,7 @@ The home cards open the mistake notebook, round history, review plan, word bank,
 ## Writing an essay
 
 1. Open **Home → Write an essay**. Use the assigned topic, click **New topic**, or choose **Free writing**. You can draft up to 12,000 characters offline.
-2. If you are an invited course participant aged 18 or older in Canada, open the private course build and click **Review with Gemini**. This sends the draft, your current WordTrail level and any assigned topic to Google. Your account name stays on your device. Google may use the material to improve its products, and human reviewers may read it. Submit practice text free of personal, sensitive or confidential details.
+2. If you are 18 or older and are evaluating the app in an eligible free-service region, confirm eligibility and click **Review with Gemini**. This sends the draft, your current WordTrail level and any assigned topic to Google. Your account name stays on your device. Google may use the material to improve its products, and human reviewers may read it. Submit practice text free of personal, sensitive or confidential details.
 3. Read your original draft at the top. Red wavy underlines mark spelling and grammar errors. For suggested revisions, start with yellow (high priority), then green (medium) and blue (low). The notes below explain changes and include whole-essay advice. Feedback at lower levels focuses on the basics. Higher levels expect more precise and developed writing.
 4. Check the four writing scores. Topic practice adds a fifth score for relevance. The **Your revision** box beneath the feedback starts with the draft you just submitted. Edit it there and select **Submit revision**.
 5. Each new review shows what improved and what still needs work. Topic practice reassesses relevance to the original question each time. For comparison, Google also receives the most recently reviewed draft and up to 6,000 characters of its feedback. If a review fails, your current edits remain available to retry. Copy any text you want to keep before closing WordTrail or signing out.
@@ -144,6 +146,8 @@ access=<private-course-access-value>
 ```
 
 5. Try an invented practice paragraph through **Review with Gemini** and confirm it returns scores. Distribute the configured copy privately to the eligible course participants. Keep the configuration file out of public releases and CI artifacts. To revoke the copies, replace the script property's access digest and issue the new access value to the group.
+
+For the public demo, the maintainer deploys the same script project with the script property `WORDTRAIL_PUBLIC_DEMO` set to `enabled` and publishes its deployment URL in the app. The public request uses the explicit eligibility flag. The private access value and Google key stay out of the public package. Removing that property pauses the public demo and leaves the course route available.
 
 For a maintainer testing a standalone build without the course configuration, setting `GEMINI_API_KEY` in the local launch environment also enables direct review.
 

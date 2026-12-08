@@ -1,7 +1,7 @@
 // WordTrail shared essay reviewer for a standalone Google Apps Script V8 web app.
 // Use GEMINI_API_KEY from an unbilled project and an independently generated
 // WORDTRAIL_DEMO_ACCESS_SHA256 digest of the private course build's secret. Set both as Script properties.
-// Deploy as a web app executing as the owner; the service checks the course secret on every review.
+// The optional adult demo uses the same unbilled project and shared quota as course reviews.
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent';
 const DAILY_LIMIT = 30;
 const MINUTE_LIMIT = 4;
@@ -15,10 +15,11 @@ function jsonOutput(value) {
 
 function doGet() {
   const properties = PropertiesService.getScriptProperties();
+  const hasKey = Boolean((properties.getProperty('GEMINI_API_KEY') || '').trim());
   return jsonOutput({
-    service: 'WordTrail essay review', version: 3,
-    configured: Boolean((properties.getProperty('GEMINI_API_KEY') || '').trim()) &&
-        validAccessHash(properties.getProperty('WORDTRAIL_DEMO_ACCESS_SHA256'))
+    service: 'WordTrail essay review', version: 4,
+    configured: hasKey && validAccessHash(properties.getProperty('WORDTRAIL_DEMO_ACCESS_SHA256')),
+    publicDemo: hasKey && properties.getProperty('WORDTRAIL_PUBLIC_DEMO') === 'enabled'
   });
 }
 
@@ -39,7 +40,7 @@ function doPost(event) {
       return jsonOutput({status: 400});
     }
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
-        Object.keys(body).some(key => !['essay', 'topic', 'access', 'level', 'previous'].includes(key)) ||
+        Object.keys(body).some(key => !['essay', 'topic', 'access', 'level', 'previous', 'audience', 'eligible'].includes(key)) ||
         typeof body.essay !== 'string' || !body.essay.trim() ||
         (body.topic != null && typeof body.topic !== 'string') ||
         (body.level !== undefined && (!Number.isInteger(body.level) || body.level < 1 || body.level > 15))) {
@@ -59,9 +60,16 @@ function doPost(event) {
     }
     const properties = PropertiesService.getScriptProperties();
     const key = properties.getProperty('GEMINI_API_KEY');
-    const accessHash = properties.getProperty('WORDTRAIL_DEMO_ACCESS_SHA256');
-    if (!key || !key.trim() || !validAccessHash(accessHash)) return jsonOutput({status: 503});
-    if (!validAccess(body.access) || !sameAccess(body.access, accessHash)) return jsonOutput({status: 403});
+    if (!key || !key.trim()) return jsonOutput({status: 503});
+    if (body.audience !== undefined || body.eligible !== undefined) {
+      if (body.access !== undefined || body.audience !== 'adult-demo-v1') return jsonOutput({status: 400});
+      if (body.eligible !== true) return jsonOutput({status: 403});
+      if (properties.getProperty('WORDTRAIL_PUBLIC_DEMO') !== 'enabled') return jsonOutput({status: 503});
+    } else {
+      const accessHash = properties.getProperty('WORDTRAIL_DEMO_ACCESS_SHA256');
+      if (!validAccessHash(accessHash)) return jsonOutput({status: 503});
+      if (!validAccess(body.access) || !sameAccess(body.access, accessHash)) return jsonOutput({status: 403});
+    }
     if (!reserveReview(properties, Date.now())) return jsonOutput({status: 429});
 
     const response = UrlFetchApp.fetch(GEMINI_ENDPOINT, {
